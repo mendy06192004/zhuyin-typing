@@ -590,7 +590,7 @@ function levelUnlocked(idx) {
   return ((st.progress[prev.id] || {}).stars || 0) >= 2;
 }
 function renderLevels() {
-  P = null; A = null;
+  P = null; A = null; refreshSentLevels();
   const st = S.stu, pr = st.progress, secs = stuSecs(st.student);
   const VIS = LEVELS.filter(l => secs.includes(l.sec));
   const passed = VIS.filter(l => ((pr[l.id] || {}).stars || 0) >= 2).length;
@@ -629,7 +629,7 @@ function renderLevels() {
   });
   if (group) html += '</div>';
   if (secs.includes('se')) html += `<div class="section-title"><h2>勵志短句</h2><span class="muted">從最短的句子打到最長的句子</span></div><div class="grid">${sentenceCards()}</div>`;
-  if (secs.includes('ar')) html += `<div class="section-title"><h2>文章打字</h2><span class="muted">用注音輸入法一排一排打，可開關注音</span></div><div class="grid">${articleCards()}</div>`;
+  if (secs.includes('ar')) html += `<div class="section-title"><h2>文章打字</h2><span class="muted">由短到長排列，可開關注音</span></div><div class="grid">${articleCards()}</div>`;
   html += '</div>';
   app.innerHTML = html;
 }
@@ -901,16 +901,24 @@ const MOTTOS = [
   '勇敢不是不害怕，而是害怕的時候仍然願意往前走。', '讀書不只是為了考試，更是為了看見更大的世界。', '好的習慣像存錢，每天存一點，將來就會很富有。',
   '會考不是終點，而是你認識自己能力的一次機會。', '練習打字和練習寫作一樣，都需要耐心和持續的努力。', '當你想放棄的時候，想一想自己當初為什麼開始。',
 ];
-const SENT_LEVELS = (() => {
-  const sorted = MOTTOS.slice().sort((a, b) => [...a].length - [...b].length);
-  const n = 5, size = Math.ceil(sorted.length / n), out = [];
-  for (let i = 0; i < n; i++) {
-    const list = sorted.slice(i * size, (i + 1) * size); if (!list.length) break;
-    const lo = [...list[0]].length, hi = [...list[list.length - 1]].length;
-    out.push({ id: 's' + (i + 1), title: `短句 ${i + 1}`, range: `${lo}～${hi} 字`, list });
+/* 老師可在後台改整份短句清單（存成 id = mottos 的一筆），學生端依字數由少到多、每 9 句一組 */
+const MOTTO_ID = 'mottos', SENT_GROUP = 9;
+const clen = t => [...String(t).replace(/\s/g, '')].length;
+function mottoList(list) {
+  const o = (list || []).find(a => a.id === MOTTO_ID);
+  return o ? o.text.split(/\n+/).map(x => x.trim()).filter(Boolean) : MOTTOS.slice();
+}
+function buildSentLevels(arr) {
+  const sorted = arr.slice().sort((a, b) => clen(a) - clen(b)), out = [];
+  for (let i = 0; i * SENT_GROUP < sorted.length; i++) {
+    const list = sorted.slice(i * SENT_GROUP, (i + 1) * SENT_GROUP);
+    const lo = clen(list[0]), hi = clen(list[list.length - 1]);
+    out.push({ id: 's' + (i + 1), title: `短句 ${i + 1}`, range: lo === hi ? `${lo} 字` : `${lo}～${hi} 字`, list });
   }
   return out;
-})();
+}
+let SENT_LEVELS = buildSentLevels(MOTTOS);
+function refreshSentLevels() { SENT_LEVELS = buildSentLevels(mottoList(S.stu && S.stu.articles)); }
 function sentenceCards() {
   const pr = S.stu.progress;
   return SENT_LEVELS.map(L => {
@@ -1042,8 +1050,8 @@ function articleLines(text) {
 function mergeArticles(list) {
   const by = Object.fromEntries((list || []).map(a => [a.id, a]));
   const built = ARTICLES.map(a => by[a.id] ? { ...a, title: by[a.id].title, text: by[a.id].text, visible: by[a.id].visible !== false, edited: true } : { ...a, visible: true });
-  const custom = (list || []).filter(a => !/^a\d+$/.test(a.id)).map(a => ({ ...a, tag: '老師提供', author: '', visible: a.visible !== false }));
-  return [...built, ...custom];
+  const custom = (list || []).filter(a => !/^a\d+$/.test(a.id) && a.id !== MOTTO_ID).map(a => ({ ...a, tag: '老師提供', author: '', visible: a.visible !== false }));
+  return [...built, ...custom].sort((a, b) => clen(a.text) - clen(b.text));
 }
 function allArticles() { return mergeArticles(S.stu && S.stu.articles).filter(a => a.visible); }
 const isArticleLevel = id => /^[acs]/.test(String(id));
@@ -1208,8 +1216,17 @@ async function finishArticle() {
 
 /* ---------- 老師：文章管理 ---------- */
 function teacherArticles() {
-  const list = mergeArticles(S.t.articles);
-  return `<h1>文章</h1>
+  const list = mergeArticles(S.t.articles), motto = mottoList(S.t.articles), edited = (S.t.articles || []).some(a => a.id === MOTTO_ID);
+  const groups = buildSentLevels(motto);
+  return `<h1>文章與短句</h1>
+  <div class="card" style="margin:18px 0">
+    <h3>勵志短句（${motto.length} 句）${edited ? ' <span class="chip amber">已修改</span>' : ''}</h3>
+    <p class="muted small">一行一句，要新增就在最後加一行。存好後，學生端會自動依字數由少到多排，每 ${SENT_GROUP} 句一組（目前 ${groups.length} 組：${groups.map(g => g.range).join('、')}）。</p>
+    <textarea class="input kai" id="mtText" style="min-height:280px;font-size:20px;line-height:1.7">${esc(motto.slice().sort((a, b) => clen(a) - clen(b)).join('\n'))}</textarea>
+    <div class="row" style="margin-top:12px"><button class="btn primary" onclick="saveMottos()">儲存短句</button>
+      ${edited ? '<button class="btn" onclick="delArticle(MOTTO_ID,\'還原成內建的短句？你加的句子會不見。\')">還原內建短句</button>' : ''}</div>
+  </div>
+  <div class="section-title"><h2>文章</h2><span class="muted">學生端也依字數由少到多排列</span></div>
   <p class="muted">內建文章（經典散文和依會考題目寫的示範文）可以直接修改或隱藏，改壞了可以按「還原」。也可以新增自己的文章，例如自行輸入的會考六級分樣卷。</p>
   <div class="row" style="margin:16px 0"><button class="btn primary" onclick="editArticle('')">＋ 新增文章</button></div>
   <div class="card tablebox"><table><thead><tr><th>標題</th><th>來源</th><th class="num">字數</th><th>學生看得到</th><th></th></tr></thead><tbody>
@@ -1226,6 +1243,11 @@ function editArticle(id) {
     <div class="field"><label>標題</label><input class="input" id="arTitle" maxlength="40" value="${esc(a.title)}"></div>
     <div class="field"><label>內容（換行＝分段）</label><textarea class="input kai" id="arText" style="min-height:320px;font-size:20px">${esc(a.text)}</textarea></div>
     <div class="row"><button class="btn primary" onclick="saveArticle('${esc(id)}',${a.visible !== false})">儲存</button><span class="muted small">存好後，學生重新登入就會看到</span></div>`);
+}
+async function saveMottos() {
+  const lines = document.getElementById('mtText').value.split(/\n+/).map(x => x.trim()).filter(Boolean);
+  if (!lines.length) { toast('至少要有一句'); return; }
+  try { await api('t_saveArticle', { token: S.teacher.token, article: { id: MOTTO_ID, title: '勵志短句', text: lines.join('\n'), visible: true } }); await loadTeacher(); toast(`已儲存 ${lines.length} 句`); } catch (e) { toast(e.message); }
 }
 async function saveArticle(id, visible) {
   const title = document.getElementById('arTitle').value.trim(), text = document.getElementById('arText').value.trim();
@@ -1277,10 +1299,9 @@ const daysAgo = iso => iso ? (Date.now() - new Date(iso).getTime()) / 86400000 :
 
 function renderTeacher() {
   const t = S.t;
-  const tabs = [['data', '學習數據'], ['students', '學生帳號'], ['articles', '文章'], ['settings', '設定']];
+  const tabs = [['data', '學習數據'], ['articles', '文章與短句'], ['settings', '設定']];
   let body = '';
   if (S.tTab === 'data') body = teacherData();
-  else if (S.tTab === 'students') body = teacherStudents();
   else if (S.tTab === 'articles') body = teacherArticles();
   else body = teacherSettings();
   app.innerHTML = `${demoBanner()}<div class="topbar"><span class="title">老師後台</span>
@@ -1364,7 +1385,7 @@ function downloadSummary() {
 
 function teacherStudents() {
   const studs = filtStuds(), q = S.tQuery.trim();
-  return `<h1>學生帳號</h1>
+  return `<div class="section-title"><h2>學生帳號</h2></div>
   <div class="card" style="margin:18px 0">
     <h3>新增學生</h3>
     <p class="muted small">一行一位：<b>帳號</b>和<b>密碼</b>中間用 Tab（從 Excel 複製兩欄貼上就是 Tab）或逗號隔開。帳號隨你取，例如「701王小明」「701-05 小明」或綽號；密碼也是你自己訂，例如生日 0619。</p>
@@ -1440,7 +1461,8 @@ function printCards() {
 
 function teacherSettings() {
   const st = S.t.settings;
-  return `<h1>設定</h1>
+  return `<h1>設定</h1>${teacherStudents()}
+  <div class="section-title"><h2>其他設定</h2></div>
   <div class="card" style="margin-top:18px;max-width:640px">
     <div class="field"><label>過關正確率（%）</label><input class="input" id="setAcc" type="number" min="50" max="100" value="${st.passAcc}"></div>
     <div class="field"><label style="display:flex;gap:10px;align-items:center;color:var(--text)"><input type="checkbox" id="setUnlock" ${st.unlockAll ? 'checked' : ''} style="width:22px;height:22px"> 全部關卡直接開放（不用照順序過關）</label></div>
