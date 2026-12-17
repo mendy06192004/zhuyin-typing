@@ -38,6 +38,7 @@ h1{font-size:40px;margin:0 0 6px;font-weight:900;line-height:1.2} h2{font-size:2
 .input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #3db59233}
 select.input{appearance:auto}
 .secbox{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:10px;background:var(--panel2);cursor:pointer;font-size:15px;font-weight:700;white-space:nowrap;color:var(--muted)}
+.cellin{padding:6px 10px;border-radius:10px;min-width:150px}
 .secbox.on{background:var(--accentBg);color:var(--accent)}
 .secbox input{width:18px;height:18px;accent-color:var(--accent)}
 .err{color:var(--red);min-height:1.5em;margin-top:8px}
@@ -395,47 +396,43 @@ const MOCK_TOKENS = new Proxy({}, {
   set: (o, k, v) => { const t = SS.get('zy_mock_tokens', {}); t[k] = v; SS.set('zy_mock_tokens', t); return true; },
 });
 function mockDB() {
-  let db = LS.get('zy_demo_db', null);
+  let db = LS.get('zy_demo_db2', null);
   if (!db) {
     db = { students: [], records: [], articles: [], settings: { teacherPassword: '0928', passAcc: 90, unlockAll: false } };
-    [['701', '01', '王小明', '1234'], ['701', '02', '林小美', '5678'], ['701', '03', '陳大文', '2468'], ['702', '01', '張小華', '1357']]
-      .forEach(([cls, seat, name, pwd]) => db.students.push({ id: cls + seat, cls, seat, name, pwd, active: true, progress: {}, last: '' }));
+    [['701王小明', '0619'], ['701林小美', '1203'], ['701-03 大文', '0315'], ['702 小華', '0505']]
+      .forEach(([id, pwd]) => db.students.push({ id, pwd, active: true, progress: {}, last: '', sections: ALL_SECS.slice() }));
     const s = db.students[0], now = Date.now();
     [[1, 92, 38, 'ㄌ×2、ㄋ×1', 3], [2, 86, 41, 'ㄌ×3、ㄈ×2', 2], [2, 94, 47, 'ㄌ×1', 1]].forEach(([mode, acc, kpm, weak, d]) => {
       const a = { level: 'k1', levelName: LEVEL_BY_ID.k1.title, mode, n: 30, errors: Math.round(30 / acc * 100 - 30), secs: Math.round(30 / kpm * 60), kpm, acc, weak };
       const t = new Date(now - d * 86400000).toISOString();
-      db.records.push({ time: t, id: s.id, cls: s.cls, seat: s.seat, name: s.name, ...a });
+      db.records.push({ time: t, id: s.id, ...a });
       s.progress = applyAttempt(s.progress, a, 90); s.last = t;
     });
-    LS.set('zy_demo_db', db);
+    LS.set('zy_demo_db2', db);
   }
   return db;
 }
 function mockApi(action, d) {
   const db = mockDB();
-  const save = () => LS.set('zy_demo_db', db);
+  const save = () => LS.set('zy_demo_db2', db);
   const fail = (msg, code) => { const e = new Error(msg); e.code = code || 'server'; throw e; };
   const sess = role => { const s = MOCK_TOKENS[d.token]; if (!s || s.role !== role) fail('登入過期，請重新登入', 'auth'); return s; };
-  const pub = s => ({ id: s.id, cls: s.cls, seat: s.seat, name: s.name, sections: s.sections || ALL_SECS });
+  const pub = s => ({ id: s.id, sections: s.sections || ALL_SECS });
   const setPub = () => ({ passAcc: db.settings.passAcc, unlockAll: db.settings.unlockAll });
   switch (action) {
-    case 'roster': {
-      const classes = {};
-      db.students.filter(s => s.active).sort((a, b) => a.id.localeCompare(b.id)).forEach(s => { (classes[s.cls] = classes[s.cls] || []).push(pub(s)); });
-      return { ok: true, classes };
-    }
+    case 'roster': return { ok: true, accounts: db.students.filter(s => s.active).map(s => s.id).sort(cmpAcc) };
     case 'login': {
-      const s = db.students.find(x => x.id === d.id);
+      const s = db.students.find(x => x.id === String(d.id).trim());
       if (!s || !s.active) fail('找不到這個帳號');
-      if (String(d.pwd) !== s.pwd) fail('密碼不對，再試一次');
+      if (String(d.pwd).trim() !== s.pwd) fail('密碼不對，再試一次');
       const token = 'm' + Math.random().toString(36).slice(2); MOCK_TOKENS[token] = { role: 'student', id: s.id };
       return { ok: true, token, student: pub(s), progress: s.progress, settings: setPub(), articles: db.articles || [] };
     }
     case 'submit': {
-      const ss = sess('student'); const s = db.students.find(x => x.id === ss.id); const a = d.attempt;
+      const ss = sess('student'); const s = db.students.find(x => x.id === ss.id); if (!s) fail('找不到這個帳號');
       const t = new Date().toISOString();
-      db.records.push({ time: t, id: s.id, cls: s.cls, seat: s.seat, name: s.name, ...a });
-      s.progress = applyAttempt(s.progress, a, db.settings.passAcc); s.last = t; save();
+      db.records.push({ time: t, id: s.id, ...d.attempt });
+      s.progress = applyAttempt(s.progress, d.attempt, db.settings.passAcc); s.last = t; save();
       return { ok: true, progress: s.progress };
     }
     case 'teacherLogin': {
@@ -444,6 +441,29 @@ function mockApi(action, d) {
       return { ok: true, token };
     }
     case 't_data': sess('teacher'); return { ok: true, students: db.students, records: db.records.slice(-5000), settings: setPub(), articles: db.articles || [] };
+    case 't_addStudents': {
+      sess('teacher'); const added = [], skipped = [];
+      d.list.forEach(x => {
+        if (db.students.some(s => s.id === x.id)) { skipped.push(x.id); return; }
+        db.students.push({ id: x.id, pwd: x.pwd, active: true, progress: {}, last: '', sections: ALL_SECS.slice() }); added.push(x.id);
+      });
+      save(); return { ok: true, added, skipped };
+    }
+    case 't_updateStudent': {
+      sess('teacher'); const s = db.students.find(x => x.id === d.id); if (!s) fail('找不到學生');
+      const p = d.patch;
+      if (p.pwd != null) { if (!String(p.pwd).trim()) fail('密碼不能空白'); s.pwd = String(p.pwd).trim(); }
+      if (p.account != null) {
+        const n = String(p.account).trim(); if (!n) fail('帳號不能空白');
+        if (n !== s.id && db.students.some(x => x.id === n)) fail('已經有這個帳號了');
+        db.records.forEach(r => { if (r.id === s.id) r.id = n; }); s.id = n;
+      }
+      if (typeof p.active === 'boolean') s.active = p.active;
+      if (p.clearProgress) s.progress = {};
+      save(); return { ok: true };
+    }
+    case 't_deleteStudent': { sess('teacher'); db.students = db.students.filter(x => x.id !== d.id); save(); return { ok: true }; }
+    case 't_setSections': { sess('teacher'); db.students.forEach(s => { if (d.ids.includes(s.id)) s.sections = d.sections.slice(); }); save(); return { ok: true }; }
     case 't_saveArticle': {
       sess('teacher'); db.articles = db.articles || []; const a = d.article;
       const ex = a.id && db.articles.find(x => x.id === a.id);
@@ -451,26 +471,7 @@ function mockApi(action, d) {
       else db.articles.push({ id: a.id || 'c' + Date.now().toString(36), title: a.title, text: a.text, visible: !!a.visible });
       save(); return { ok: true };
     }
-    case 't_setSections': { sess('teacher'); db.students.forEach(s => { if (d.ids.includes(s.id)) s.sections = d.sections.slice(); }); save(); return { ok: true }; }
     case 't_deleteArticle': { sess('teacher'); db.articles = (db.articles || []).filter(x => x.id !== d.id); save(); return { ok: true }; }
-    case 't_addStudents': {
-      sess('teacher'); const added = [], skipped = [];
-      d.list.forEach(x => {
-        const id = x.cls + x.seat;
-        if (db.students.some(s => s.id === id)) { skipped.push(id + ' ' + x.name); return; }
-        const s = { id, cls: x.cls, seat: x.seat, name: x.name, pwd: randPin(), active: true, progress: {}, last: '' };
-        db.students.push(s); added.push(s);
-      });
-      save(); return { ok: true, added, skipped };
-    }
-    case 't_updateStudent': {
-      sess('teacher'); const s = db.students.find(x => x.id === d.id); if (!s) fail('找不到學生');
-      if (d.patch.resetPwd) s.pwd = randPin();
-      if (typeof d.patch.active === 'boolean') s.active = d.patch.active;
-      if (d.patch.clearProgress) s.progress = {};
-      save(); return { ok: true, student: s };
-    }
-    case 't_deleteStudent': { sess('teacher'); db.students = db.students.filter(x => x.id !== d.id); save(); return { ok: true }; }
     case 't_settings': {
       sess('teacher');
       if (d.settings.passAcc != null) db.settings.passAcc = Number(d.settings.passAcc);
@@ -481,14 +482,17 @@ function mockApi(action, d) {
   }
   fail('未知動作');
 }
-function randPin() { return String(Math.floor(Math.random() * 10000)).padStart(4, '0'); }
+/* 帳號排序：數字照大小排（701 王小明 在 702 前面） */
+const cmpAcc = (a, b) => String(a).localeCompare(String(b), 'zh-Hant', { numeric: true });
+/* 把字串安全地放進 onclick="fn(...)" 裡 */
+const jsq = v => esc(JSON.stringify(String(v)));
 
 /* ===================== 狀態 ===================== */
 const S = {
   stu: SS.get('zy_stu', null),      // {token, student, progress, settings}
   teacher: SS.get('zy_teacher', null), // {token}
   t: null,                          // 老師資料
-  tTab: 'data', tClass: '',
+  tTab: 'data', tQuery: '',
 };
 let P = null; // 練習中狀態
 
@@ -499,7 +503,7 @@ function toast(msg) {
 function showModal(html) { const m = document.getElementById('modal'); m.innerHTML = `<div class="card"><button class="btn ghost close" onclick="closeModal()">✕</button>${html}</div>`; m.classList.remove('hidden'); }
 function closeModal() { const m = document.getElementById('modal'); m.classList.add('hidden'); m.innerHTML = ''; }
 document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
-const demoBanner = () => DEMO ? '<div class="demo-banner">試玩模式：資料只存在這台電腦。接上 Google 試算表後就會存到雲端。試玩帳號 701 王小明，密碼 1234</div>' : '';
+const demoBanner = () => DEMO ? '<div class="demo-banner">試玩模式：資料只存在這台電腦。接上 Google 試算表後就會存到雲端。試玩帳號「701王小明」，密碼 0619</div>' : '';
 
 /* ===================== 首頁 ===================== */
 function renderHome() {
@@ -527,35 +531,38 @@ let ROSTER = null;
 async function renderStudentLogin() {
   P = null;
   app.innerHTML = `${demoBanner()}<div class="wrap"><button class="btn ghost" onclick="renderHome()">${ICON.back} 首頁</button>
-  <div class="card login-card"><h1>你是誰？</h1><p class="muted">選班級和名字，再輸入 4 位數密碼</p><div id="lg">讀取名單中…</div></div></div>`;
-  try {
-    const r = await api('roster'); ROSTER = r.classes;
-  } catch (e) { document.getElementById('lg').innerHTML = `<p class="err">讀不到名單：${esc(e.message)}。請檢查網路，或請老師確認設定。</p><button class="btn" onclick="renderStudentLogin()">重試</button>`; return; }
-  const classes = Object.keys(ROSTER).sort();
-  if (!classes.length) { document.getElementById('lg').innerHTML = '<p class="muted">老師還沒建立學生名單。</p>'; return; }
-  const lastCls = LS.get('zy_lastCls', classes[0]);
+  <div class="card login-card"><h1>你是誰？</h1><p class="muted">找到你的帳號，再輸入密碼</p><div id="lg">讀取名單中…</div></div></div>`;
+  try { const r = await api('roster'); ROSTER = r.accounts || []; }
+  catch (e) { document.getElementById('lg').innerHTML = `<p class="err">讀不到名單：${esc(e.message)}。請檢查網路，或請老師確認設定。</p><button class="btn" onclick="renderStudentLogin()">重試</button>`; return; }
+  if (!ROSTER.length) { document.getElementById('lg').innerHTML = '<p class="muted">老師還沒建立學生帳號。</p>'; return; }
+  const last = LS.get('zy_lastAcc', '');
   document.getElementById('lg').innerHTML = `
-    <div class="field"><label>班級</label><select class="input" id="lgCls" onchange="fillNames()">${classes.map(c => `<option ${c === lastCls ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-    <div class="field"><label>姓名</label><select class="input" id="lgName"></select></div>
-    <div class="field"><label>密碼（4 位數字）</label><input class="input pin" id="lgPwd" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></div>
+    <div class="field"><label>帳號（可以打幾個字或數字來找）</label>
+      <input class="input" id="lgFind" placeholder="例如 701" autocomplete="off" oninput="fillAccounts()" value="${esc(last ? String(last).slice(0, 3) : '')}">
+      <select class="input" id="lgName" size="6" style="margin-top:8px;font-size:20px"></select></div>
+    <div class="field"><label>密碼</label><input class="input pin" id="lgPwd" type="password" maxlength="20" autocomplete="off" placeholder="••••"></div>
     <div class="err" id="lgErr"></div>
     <button class="btn primary" style="width:100%;padding:16px;font-size:22px;border-radius:18px" id="lgBtn" onclick="doStudentLogin()">開始練習 →</button>`;
-  fillNames();
+  fillAccounts(last);
   document.getElementById('lgPwd').addEventListener('keydown', e => { if (e.key === 'Enter') doStudentLogin(); });
+  document.getElementById('lgName').addEventListener('dblclick', () => document.getElementById('lgPwd').focus());
 }
-function fillNames() {
-  const cls = document.getElementById('lgCls').value;
-  document.getElementById('lgName').innerHTML = '<option value="">請選你的名字</option>' + (ROSTER[cls] || []).map(s => `<option value="${esc(s.id)}">${esc(s.seat)} 號 ${esc(s.name)}</option>`).join('');
+function fillAccounts(pick) {
+  const q = document.getElementById('lgFind').value.trim().toLowerCase();
+  const list = ROSTER.filter(a => !q || a.toLowerCase().includes(q));
+  const sel = document.getElementById('lgName');
+  sel.innerHTML = list.map(a => `<option value="${esc(a)}" ${a === pick ? 'selected' : ''}>${esc(a)}</option>`).join('') || '<option value="" disabled>找不到，換個字試試</option>';
+  if (list.length === 1) sel.value = list[0];
 }
 async function doStudentLogin() {
   const id = document.getElementById('lgName').value, pwd = document.getElementById('lgPwd').value.trim(), err = document.getElementById('lgErr');
-  if (!id) { err.textContent = '請先選你的名字'; return; }
-  if (!/^\d{4}$/.test(pwd)) { err.textContent = '密碼是 4 位數字'; return; }
+  if (!id) { err.textContent = '請先在清單裡點選你的帳號'; return; }
+  if (!pwd) { err.textContent = '請輸入密碼'; return; }
   const btn = document.getElementById('lgBtn'); btn.disabled = true; btn.textContent = '登入中…';
   try {
     const r = await api('login', { id, pwd });
     S.stu = { token: r.token, student: r.student, progress: r.progress || {}, settings: r.settings, articles: r.articles || [] };
-    SS.set('zy_stu', S.stu); LS.set('zy_lastCls', r.student.cls);
+    SS.set('zy_stu', S.stu); LS.set('zy_lastAcc', r.student.id);
     await flushPending();
     renderLevels();
   } catch (e) { err.textContent = e.message; btn.disabled = false; btn.textContent = '開始練習 →'; }
@@ -590,7 +597,7 @@ function renderLevels() {
   const pend = pendingList().filter(x => x.id === st.student.id).length;
   const weak = Object.entries(pr._weak || {}).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => symLabel(x[0]));
   let html = `${demoBanner()}<div class="topbar"><span class="title">注音打字練習</span><span class="spacer"></span>
-    <span class="chip">${esc(st.student.cls)} 班 ${esc(st.student.seat)} 號 ${esc(st.student.name)}</span>
+    <span class="chip">${esc(st.student.id)}</span>
     <button class="btn ghost" onclick="studentLogout()">換人</button></div>
   <div class="wrap">
     <h1>選一關</h1>
@@ -1262,19 +1269,18 @@ async function loadTeacher() {
   }
 }
 function setTab(t) { S.tTab = t; renderTeacher(); }
-function setClass(c) { S.tClass = c; renderTeacher(); }
+function setQuery(q) { S.tQuery = q; renderTeacher(); const i = document.getElementById('tq'); if (i) { i.focus(); i.setSelectionRange(q.length, q.length); } }
+function filtStuds() { const q = S.tQuery.trim().toLowerCase(); return S.t.students.filter(s => !q || s.id.toLowerCase().includes(q)).sort((a, b) => cmpAcc(a.id, b.id)); }
 const pad = n => String(n).padStart(2, '0');
 function fmtTime(iso) { if (!iso) return '—'; const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 const daysAgo = iso => iso ? (Date.now() - new Date(iso).getTime()) / 86400000 : Infinity;
 
 function renderTeacher() {
   const t = S.t;
-  const classes = [...new Set(t.students.map(s => s.cls))].sort();
-  if (S.tClass && !classes.includes(S.tClass)) S.tClass = '';
   const tabs = [['data', '學習數據'], ['students', '學生帳號'], ['articles', '文章'], ['settings', '設定']];
   let body = '';
-  if (S.tTab === 'data') body = teacherData(classes);
-  else if (S.tTab === 'students') body = teacherStudents(classes);
+  if (S.tTab === 'data') body = teacherData();
+  else if (S.tTab === 'students') body = teacherStudents();
   else if (S.tTab === 'articles') body = teacherArticles();
   else body = teacherSettings();
   app.innerHTML = `${demoBanner()}<div class="topbar"><span class="title">老師後台</span>
@@ -1285,8 +1291,8 @@ function renderTeacher() {
     <button class="btn ghost" onclick="teacherLogout()">${ICON.out} 登出</button></div>
   <div class="wrap" style="max-width:1320px">${body}</div>`;
 }
-function classSelect(classes) {
-  return `<select class="input" style="width:auto" onchange="setClass(this.value)"><option value="">全部班級</option>${classes.map(c => `<option ${c === S.tClass ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
+function searchBox() {
+  return `<input class="input" id="tq" style="width:220px" placeholder="搜尋帳號，例如 701" value="${esc(S.tQuery)}" oninput="setQuery(this.value)">`;
 }
 function studentSummary(s) {
   const recs = S.t.records.filter(r => r.id === s.id);
@@ -1303,36 +1309,36 @@ function studentSummary(s) {
   const artRecs = recs.filter(r => isArticleLevel(r.level)).slice(-5);
   return { recs, passed, curLevel, acc: avg(last5.map(r => r.acc)), kpm: avg(keyRecs.map(r => r.kpm)), tspd: avg(artRecs.map(r => r.kpm)), weak, last, status };
 }
-function teacherData(classes) {
+function teacherData() {
   const t = S.t;
-  const studs = t.students.filter(s => !S.tClass || s.cls === S.tClass).sort((a, b) => a.id.localeCompare(b.id));
+  const studs = filtStuds();
   const sums = studs.map(s => ({ s, m: studentSummary(s) }));
   const week = sums.filter(x => daysAgo(x.m.last) <= 7).length;
   const accs = sums.map(x => x.m.acc).filter(v => v != null), kpms = sums.map(x => x.m.kpm).filter(v => v != null);
   const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : '—';
   return `<div class="row" style="justify-content:space-between"><h1>學習數據</h1>
-    <div class="row">${classSelect(classes)}<button class="btn" onclick="downloadRecords()">${ICON.down} 下載練習紀錄</button><button class="btn" onclick="downloadSummary()">${ICON.down} 下載成績總表</button></div></div>
+    <div class="row">${searchBox()}<button class="btn" onclick="downloadRecords()">${ICON.down} 下載練習紀錄</button><button class="btn" onclick="downloadSummary()">${ICON.down} 下載成績總表</button></div></div>
   <div class="stat-cards">
     <div class="card"><span class="muted">學生</span><b>${studs.length}</b></div>
     <div class="card"><span class="muted">7 天內有練習</span><b>${week}<small> / ${studs.length}</small></b></div>
     <div class="card"><span class="muted">平均正確率（近 5 次）</span><b>${avg(accs)}${accs.length ? '<small>%</small>' : ''}</b></div>
     <div class="card"><span class="muted">平均速度（鍵/分）</span><b>${avg(kpms)}</b></div>
   </div>
-  <div class="card tablebox"><table><thead><tr><th>座號</th><th>姓名</th><th>過關進度</th><th>正在練</th><th class="num">練習次數</th><th class="num">正確率</th><th class="num">按鍵速度</th><th class="num">打字速度</th><th>常錯</th><th>最後練習</th><th>狀態</th><th></th></tr></thead><tbody>
+  <div class="card tablebox"><table><thead><tr><th>帳號</th><th>過關進度</th><th>正在練</th><th class="num">練習次數</th><th class="num">正確率</th><th class="num">按鍵速度</th><th class="num">打字速度</th><th>常錯</th><th>最後練習</th><th>狀態</th><th></th></tr></thead><tbody>
   ${sums.map(({ s, m }) => `<tr>
-    <td>${esc(s.cls)}-${esc(s.seat)}</td><td><b>${esc(s.name)}</b>${s.active ? '' : ' <span class="chip gray">停用</span>'}</td>
+    <td><b>${esc(s.id)}</b>${s.active ? '' : ' <span class="chip gray">停用</span>'}</td>
     <td><div class="row" style="flex-wrap:nowrap"><div class="progress" style="width:90px"><i style="width:${m.passed / LEVELS.length * 100}%"></i></div><span class="small">${m.passed}/${LEVELS.length}</span></div></td>
     <td class="small">${m.curLevel ? esc(m.curLevel.title) : '全部完成'}</td>
     <td class="num">${m.recs.length}</td><td class="num">${m.acc != null ? m.acc + '%' : '—'}</td><td class="num">${m.kpm ?? '—'}</td><td class="num">${m.tspd != null ? m.tspd + ' 字/分' : '—'}</td>
     <td>${m.weak.map(w => `<span class="chip red">${esc(w)}</span>`).join(' ') || '—'}</td>
     <td class="small">${fmtTime(m.last)}</td><td><span class="chip ${m.status[1]}">${m.status[0]}</span></td>
-    <td><button class="btn sm" onclick="studentDetail('${esc(s.id)}')">看紀錄</button></td></tr>`).join('') || '<tr><td colspan="12" class="muted">還沒有學生，到「學生帳號」新增。</td></tr>'}
+    <td><button class="btn sm" onclick="studentDetail(${jsq(s.id)})">看紀錄</button></td></tr>`).join('') || '<tr><td colspan="11" class="muted">還沒有學生，到「學生帳號」新增。</td></tr>'}
   </tbody></table></div>
   <p class="muted small">正確率 = 近 5 次練習平均；按鍵速度 = 近 5 次分區關卡每分鐘正確按鍵數；打字速度 = 近 5 次文章打字每分鐘打對的字數。</p>`;
 }
 function studentDetail(id) {
   const s = S.t.students.find(x => x.id === id); const m = studentSummary(s); const pr = s.progress || {};
-  showModal(`<h2>${esc(s.cls)}-${esc(s.seat)} ${esc(s.name)}</h2>
+  showModal(`<h2>${esc(s.id)}</h2>
   <h3 style="margin-top:18px">各關成績</h3><div class="tablebox"><table><thead><tr><th>關卡</th><th>亮燈</th><th>提示</th><th>挑戰</th><th class="num">最佳正確率</th><th class="num">最佳速度</th><th class="num">次數</th></tr></thead><tbody>
   ${LEVELS.map((l, i) => { const e = pr[l.id] || { stars: 0, plays: 0 }; return `<tr><td>${i + 1}. ${esc(l.title)}</td>${[1, 2, 3].map(k => `<td>${e.stars >= k ? '<span style="color:var(--accent)">✓</span>' : '<span class="muted">—</span>'}</td>`).join('')}<td class="num">${e.plays ? e.bestAcc + '%' : '—'}</td><td class="num">${e.plays && isKeyLevel(l) ? e.bestKpm : '—'}</td><td class="num">${e.plays || 0}</td></tr>`; }).join('')}
   </tbody></table></div>
@@ -1345,44 +1351,46 @@ function downloadCSV(name, rows) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
 }
 function downloadRecords() {
-  const recs = S.t.records.filter(r => !S.tClass || r.cls === S.tClass);
-  downloadCSV(`練習紀錄${S.tClass ? '_' + S.tClass : ''}.csv`, [['時間', '班級', '座號', '姓名', '關卡／文章', '模式', '題數', '按錯', '秒數', '每分鐘鍵數', '正確率', '常錯'],
-    ...recs.map(r => [fmtTime(r.time), r.cls, r.seat, r.name, r.levelName, isArticleLevel(r.level) ? '文章' : MODE_NAMES[r.mode], r.n, r.errors, r.secs, r.kpm, r.acc, String(r.weak || '').replace(/ˉ/g, '一聲')])]);
+  const ids = new Set(filtStuds().map(s => s.id));
+  const recs = S.t.records.filter(r => ids.has(r.id));
+  downloadCSV('練習紀錄.csv', [['時間', '帳號', '關卡／文章', '模式', '題數', '按錯', '秒數', '每分鐘鍵數', '正確率', '常錯'],
+    ...recs.map(r => [fmtTime(r.time), r.id, r.levelName, isArticleLevel(r.level) ? '文章' : MODE_NAMES[r.mode], r.n, r.errors, r.secs, r.kpm, r.acc, String(r.weak || '').replace(/ˉ/g, '一聲')])]);
 }
 function downloadSummary() {
-  const studs = S.t.students.filter(s => !S.tClass || s.cls === S.tClass).sort((a, b) => a.id.localeCompare(b.id));
-  downloadCSV(`成績總表${S.tClass ? '_' + S.tClass : ''}.csv`, [['班級', '座號', '姓名', '過關數', '正在練', '練習次數', '近5次正確率', '近5次按鍵速度', '近5次打字速度(字/分)', '常錯', '最後練習', ...LEVELS.map(l => l.title)],
-    ...studs.map(s => { const m = studentSummary(s); const pr = s.progress || {}; return [s.cls, s.seat, s.name, m.passed, m.curLevel ? m.curLevel.title : '完成', m.recs.length, m.acc ?? '', m.kpm ?? '', m.tspd ?? '', m.weak.join(' '), fmtTime(m.last), ...LEVELS.map(l => ['', '亮燈', '提示', '挑戰'][(pr[l.id] || {}).stars || 0] || '')]; })]);
+  const studs = filtStuds();
+  downloadCSV('成績總表.csv', [['帳號', '過關數', '正在練', '練習次數', '近5次正確率', '近5次按鍵速度', '近5次打字速度(字/分)', '常錯', '最後練習', ...LEVELS.map(l => l.title)],
+    ...studs.map(s => { const m = studentSummary(s); const pr = s.progress || {}; return [s.id, m.passed, m.curLevel ? m.curLevel.title : '完成', m.recs.length, m.acc ?? '', m.kpm ?? '', m.tspd ?? '', m.weak.join(' '), fmtTime(m.last), ...LEVELS.map(l => ['', '亮燈', '提示', '挑戰'][(pr[l.id] || {}).stars || 0] || '')]; })]);
 }
 
-function teacherStudents(classes) {
-  const studs = S.t.students.filter(s => !S.tClass || s.cls === S.tClass).sort((a, b) => a.id.localeCompare(b.id));
+function teacherStudents() {
+  const studs = filtStuds(), q = S.tQuery.trim();
   return `<h1>學生帳號</h1>
   <div class="card" style="margin:18px 0">
     <h3>新增學生</h3>
-    <p class="muted small">從 Excel 複製「班級、座號、姓名」三欄貼上，一行一位（也可以用空白或逗號隔開）。帳號 = 班級＋座號，例如 701 班 5 號是 70105。密碼會自動產生 4 位數字。</p>
-    <textarea class="input" id="addList" placeholder="701	01	王小明\n701	02	林小美"></textarea>
+    <p class="muted small">一行一位：<b>帳號</b>和<b>密碼</b>中間用 Tab（從 Excel 複製兩欄貼上就是 Tab）或逗號隔開。帳號隨你取，例如「701王小明」「701-05 小明」或綽號；密碼也是你自己訂，例如生日 0619。</p>
+    <textarea class="input" id="addList" placeholder="701王小明	0619\n701林小美	1203\n小胖, 0505"></textarea>
     <div class="row" style="margin-top:12px"><button class="btn primary" onclick="addStudents()">新增</button><span id="addMsg" class="muted small"></span></div>
   </div>
-  <div class="row" style="justify-content:space-between;margin:24px 0 12px">${classSelect(classes)}
-    <button class="btn" onclick="printCards()">列印登入小卡${S.tClass ? `（${esc(S.tClass)}）` : ''}</button></div>
+  <div class="row" style="justify-content:space-between;margin:24px 0 12px">${searchBox()}
+    <button class="btn" onclick="printCards()">列印登入小卡（${studs.filter(s => s.active).length} 人）</button></div>
   <div class="card" style="margin-bottom:16px">
     <h3>開放哪些單元</h3>
-    <p class="muted small">沒勾的單元，學生就看不到。不需要練注音的學生，可以只勾「勵志短句」和「文章打字」。下面可以一次套用到${S.tClass ? ` ${esc(S.tClass)} 班` : '所有'}學生，也可以在表格裡一個一個調。</p>
+    <p class="muted small">沒勾的單元，學生就看不到。不需要練注音的學生，可以只勾「勵志短句」和「文章打字」。可以一次套用到${q ? `搜尋到的` : '全部'}學生，也可以在表格裡一個一個調。</p>
     <div class="row">${SECTIONS.map(([k, n]) => `<label class="secbox on"><input type="checkbox" class="bulkSec" value="${k}" checked onchange="this.parentNode.classList.toggle('on',this.checked)"> ${n}</label>`).join('')}
-      <button class="btn" onclick="bulkSections()">套用到${S.tClass ? ` ${esc(S.tClass)} 班` : '全部學生'}（${studs.length} 人）</button></div>
+      <button class="btn" onclick="bulkSections()">套用到${q ? '搜尋到的' : '全部'}學生（${studs.length} 人）</button></div>
   </div>
-  <div class="card tablebox"><table><thead><tr><th>帳號</th><th>姓名</th><th>密碼</th><th>開放單元</th><th>狀態</th><th></th></tr></thead><tbody>
-  ${studs.map(s => `<tr><td>${esc(s.id)}</td><td><b>${esc(s.name)}</b></td><td style="letter-spacing:3px;font-weight:700">${esc(s.pwd)}</td>
-    <td><div class="row" style="flex-wrap:nowrap;gap:6px">${SECTIONS.map(([k, n]) => `<label class="secbox ${stuSecs(s).includes(k) ? 'on' : ''}"><input type="checkbox" ${stuSecs(s).includes(k) ? 'checked' : ''} onchange="setSec('${esc(s.id)}','${k}',this.checked)"> ${n}</label>`).join('')}</div></td>
+  <div class="card tablebox"><table><thead><tr><th>帳號</th><th>密碼</th><th>開放單元</th><th>狀態</th><th></th></tr></thead><tbody>
+  ${studs.map(s => `<tr>
+    <td><input class="input cellin" value="${esc(s.id)}" onchange="updStudent(${jsq(s.id)},{account:this.value})" title="改完按 Enter 或點別處就會儲存"></td>
+    <td><input class="input cellin" style="width:120px;letter-spacing:2px;font-weight:700" value="${esc(s.pwd)}" onchange="updStudent(${jsq(s.id)},{pwd:this.value})" title="改完按 Enter 或點別處就會儲存"></td>
+    <td><div class="row" style="flex-wrap:nowrap;gap:6px">${SECTIONS.map(([k, n]) => `<label class="secbox ${stuSecs(s).includes(k) ? 'on' : ''}"><input type="checkbox" ${stuSecs(s).includes(k) ? 'checked' : ''} onchange="setSec(${jsq(s.id)},'${k}',this.checked)"> ${n}</label>`).join('')}</div></td>
     <td>${s.active ? '<span class="chip">使用中</span>' : '<span class="chip gray">停用</span>'}</td>
     <td><div class="row" style="flex-wrap:nowrap;justify-content:flex-end">
-      <button class="btn sm" onclick="updStudent('${esc(s.id)}',{resetPwd:true},'重設 ${esc(s.name)} 的密碼？')">重設密碼</button>
-      <button class="btn sm" onclick="updStudent('${esc(s.id)}',{active:${!s.active}})">${s.active ? '停用' : '啟用'}</button>
-      <button class="btn sm" onclick="updStudent('${esc(s.id)}',{clearProgress:true},'清除 ${esc(s.name)} 的過關進度？（練習紀錄會保留）')">清除進度</button>
-      <button class="btn sm danger" onclick="delStudent('${esc(s.id)}')">刪除</button></div></td></tr>`).join('') || '<tr><td colspan="6" class="muted">還沒有學生</td></tr>'}
+      <button class="btn sm" onclick="updStudent(${jsq(s.id)},{active:${!s.active}})">${s.active ? '停用' : '啟用'}</button>
+      <button class="btn sm" onclick="updStudent(${jsq(s.id)},{clearProgress:true},'清除 ${esc(s.id)} 的過關進度？（練習紀錄會保留）')">清除進度</button>
+      <button class="btn sm danger" onclick="delStudent(${jsq(s.id)})">刪除</button></div></td></tr>`).join('') || `<tr><td colspan="5" class="muted">${q ? '找不到符合的帳號' : '還沒有學生'}</td></tr>`}
   </tbody></table></div>
-  <p class="muted small">密碼只有能開啟這份 Google 試算表的人（老師）看得到。學生停用後不會出現在登入名單。</p>`;
+  <p class="muted small">帳號和密碼直接在表格裡改，改完按 Enter 或點別處就會儲存。改帳號時，舊的練習紀錄也會跟著改名。密碼只有老師看得到。</p>`;
 }
 async function setSec(id, k, on) {
   const s = S.t.students.find(x => x.id === id);
@@ -1394,39 +1402,39 @@ async function setSec(id, k, on) {
 async function bulkSections() {
   const secs = [...document.querySelectorAll('.bulkSec:checked')].map(x => x.value);
   if (!secs.length) { toast('至少要勾一個單元'); return; }
-  const ids = S.t.students.filter(s => !S.tClass || s.cls === S.tClass).map(s => s.id);
+  const ids = filtStuds().map(s => s.id);
   try { await api('t_setSections', { token: S.teacher.token, ids, sections: secs }); await loadTeacher(); toast(`已套用到 ${ids.length} 位學生`); } catch (e) { toast(e.message); }
 }
 async function addStudents() {
   const lines = document.getElementById('addList').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const list = [], bad = [];
   lines.forEach(l => {
-    const p = l.split(/[\t,，\s]+/).filter(Boolean);
-    if (p.length < 3 || !/^\d{1,2}$/.test(p[1])) { bad.push(l); return; }
-    list.push({ cls: p[0], seat: pad(p[1]), name: p.slice(2).join('') });
+    let p = l.split(/\t|[,，]/).map(x => x.trim()).filter(Boolean);
+    if (p.length < 2) { const m = l.match(/^(.*\S)\s+(\S+)$/); p = m ? [m[1], m[2]] : p; }
+    if (p.length < 2) { bad.push(l); return; }
+    list.push({ id: p.slice(0, -1).join(' '), pwd: p[p.length - 1] });
   });
   const msg = document.getElementById('addMsg');
-  if (!list.length) { msg.textContent = '格式不對：每行要有班級、座號、姓名'; return; }
+  if (!list.length) { msg.textContent = '格式不對：每行要有帳號和密碼'; return; }
   msg.textContent = '新增中…';
   try {
     const r = await api('t_addStudents', { token: S.teacher.token, list });
-    toast(`新增 ${r.added.length} 位${r.skipped.length ? `，${r.skipped.length} 位帳號已存在略過` : ''}${bad.length ? `，${bad.length} 行格式不對` : ''}`);
+    toast(`新增 ${r.added.length} 位${r.skipped.length ? `；${r.skipped.join('、')} 已經存在，略過` : ''}${bad.length ? `；${bad.length} 行沒有密碼` : ''}`);
     await loadTeacher();
   } catch (e) { msg.textContent = e.message; }
 }
 async function updStudent(id, patch, ask) {
-  if (ask && !confirm(ask)) return;
-  try { await api('t_updateStudent', { token: S.teacher.token, id, patch }); await loadTeacher(); toast('已更新'); } catch (e) { toast(e.message); }
+  if (ask) { try { if (!confirm(ask)) return; } catch (e) {} }
+  try { await api('t_updateStudent', { token: S.teacher.token, id, patch }); await loadTeacher(); toast('已儲存'); } catch (e) { toast(e.message); renderTeacher(); }
 }
 async function delStudent(id) {
-  const s = S.t.students.find(x => x.id === id);
-  if (!confirm(`刪除 ${s.name}？帳號會刪掉，但練習紀錄會留在試算表。`)) return;
+  try { if (!confirm(`刪除 ${id}？帳號會刪掉，但練習紀錄會留在試算表。`)) return; } catch (e) {}
   try { await api('t_deleteStudent', { token: S.teacher.token, id }); await loadTeacher(); toast('已刪除'); } catch (e) { toast(e.message); }
 }
 function printCards() {
-  const studs = S.t.students.filter(s => s.active && (!S.tClass || s.cls === S.tClass)).sort((a, b) => a.id.localeCompare(b.id));
+  const studs = filtStuds().filter(s => s.active);
   const url = location.href.split('#')[0].split('?')[0];
-  document.getElementById('printArea').innerHTML = studs.map(s => `<div class="pc"><div>注音打字練習　${esc(url)}</div><b>${esc(s.cls)} 班 ${esc(s.seat)} 號 ${esc(s.name)}</b><div>密碼：<b>${esc(s.pwd)}</b></div></div>`).join('');
+  document.getElementById('printArea').innerHTML = studs.map(s => `<div class="pc"><div>注音打字練習　${esc(url)}</div><div>帳號：<b>${esc(s.id)}</b></div><div>密碼：<b>${esc(s.pwd)}</b></div></div>`).join('');
   window.print();
 }
 
