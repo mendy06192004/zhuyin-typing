@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>注音打字練習</title>
+<meta name="claude:search" content="注音鍵盤打字練習網站，學生分區練習注音按鍵位置、詞語拼音和中文標點快捷鍵，鍵盤圖會亮起該按的鍵。老師後台可建立學生帳號密碼、查看正確率與打字速度。深色介面，類似打字練習遊戲與學習管理後台。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#111715;--panel:#1a211f;--panel2:#222c29;--line:#2c3734;--text:#eef3f1;--muted:#97a8a2;--accent:#3db592;--accent2:#33a080;--accentBg:#173a30;--red:#e5654f;--redBg:#3b201b;--amber:#e3ac52;--amberBg:#3a2f1b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:18px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 24px 64px}
+.topbar{display:flex;align-items:center;gap:6px;padding:10px 24px;border-bottom:1px solid var(--line);background:#151c1a;position:sticky;top:0;z-index:5;flex-wrap:wrap;min-height:64px}
+.topbar .title{font-weight:900;font-size:22px;margin-right:14px}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:10px 18px;cursor:pointer;font-weight:700;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:#4a5a55}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent2)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--text)}
+.btn.tab.active{background:var(--panel2);color:var(--text)}
+.btn.danger{border-color:#6b3329;color:var(--red);background:transparent}
+.btn.sm{padding:6px 12px;font-size:15px;border-radius:10px}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px}
+.chip{display:inline-block;padding:2px 12px;border-radius:999px;font-size:15px;font-weight:700;background:var(--accentBg);color:var(--accent);white-space:nowrap}
+.chip.red{background:var(--redBg);color:var(--red)}.chip.amber{background:var(--amberBg);color:var(--amber)}.chip.gray{background:var(--panel2);color:var(--muted)}
+.muted{color:var(--muted)} .small{font-size:15px}
+h1{font-size:40px;margin:0 0 6px;font-weight:900;line-height:1.2} h2{font-size:28px;margin:0 0 8px} h3{margin:0 0 6px;font-size:22px}
+.field{margin:16px 0}
+.field label{display:block;color:var(--muted);margin-bottom:6px}
+.input{width:100%;background:#141b19;border:1px solid var(--line);border-radius:14px;padding:12px 16px;outline:none}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #3db59233}
+select.input{appearance:auto}
+.secbox{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:10px;background:var(--panel2);cursor:pointer;font-size:15px;font-weight:700;white-space:nowrap;color:var(--muted)}
+.secbox.on{background:var(--accentBg);color:var(--accent)}
+.secbox input{width:18px;height:18px;accent-color:var(--accent)}
+.err{color:var(--red);min-height:1.5em;margin-top:8px}
+.section-title{display:flex;align-items:baseline;gap:12px;border-bottom:3px solid var(--accent);padding-bottom:6px;margin:36px 0 18px}
+.section-title h2{margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hidden{display:none!important}
+kbd{display:inline-block;min-width:44px;padding:6px 12px;border-radius:10px;background:var(--panel2);border:1px solid #3a4743;border-bottom-width:4px;font-family:inherit;font-weight:700;text-align:center}
+.demo-banner{background:var(--amberBg);color:var(--amber);text-align:center;padding:6px 12px;font-size:15px}
+
+/* 首頁 */
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;min-height:calc(100vh - 40px);max-width:1180px;margin:0 auto;padding:40px 32px}
+.tag{display:inline-flex;gap:8px;align-items:center;background:var(--accentBg);color:var(--accent);padding:6px 16px;border-radius:999px;font-weight:700;font-size:16px}
+.hero h1{font-size:64px;margin:18px 0 12px}
+.hero p{color:var(--muted);font-size:21px;margin:0 0 28px}
+.big-choice{display:flex;align-items:center;gap:20px;width:100%;text-align:left;padding:22px 28px;border-radius:24px;margin-bottom:16px;border:1px solid var(--line);background:var(--panel);cursor:pointer;transition:.15s}
+.big-choice:hover{transform:translateY(-2px);border-color:#4a5a55}
+.big-choice.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.big-choice .t{font-size:28px;font-weight:900;display:block}
+.big-choice .s{font-size:17px;opacity:.85}
+.big-choice svg{flex:none}
+.hero-art{display:flex;flex-direction:column;gap:10px;align-items:center}
+.hero-art .kb-row{display:flex;gap:10px}
+.hero-art .hk{width:78px;height:78px;border-radius:16px;background:#f7faf8;color:#17201d;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;border:3px solid #5fae95;position:relative}
+.hero-art .hk small{position:absolute;top:4px;left:8px;font-size:13px;color:#7a8a85}
+.hero-art .hk.lit{background:var(--accent);color:#fff;border-color:#8be0c3;box-shadow:0 0 0 6px #3db59240,0 0 40px #3db59299}
+.hero-art .finger{color:var(--muted);margin-top:10px}
+
+/* 登入卡 */
+.login-card{max-width:520px;margin:6vh auto 0}
+.login-card h1{font-size:44px}
+.pin{letter-spacing:12px;font-size:30px;text-align:center}
+
+/* 關卡卡片 */
+.level{display:flex;flex-direction:column;gap:10px;position:relative}
+.level.locked{opacity:.5}
+.lv-no{color:var(--accent);font-weight:700}
+.lv-keys{display:flex;flex-wrap:wrap;gap:6px;min-height:40px}
+.lv-keys span{background:var(--panel2);border-radius:8px;padding:2px 10px;font-weight:700;font-size:19px}
+.stars{display:flex;gap:6px}
+.star{font-size:14px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--panel2);color:var(--muted)}
+.star.on{background:var(--accentBg);color:var(--accent)}
+.lv-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.lv-actions .btn{flex:1;padding:10px 8px}
+.progress{height:10px;background:var(--panel2);border-radius:99px;overflow:hidden;min-width:80px}
+.progress>i{display:block;height:100%;background:var(--accent);border-radius:99px}
+
+/* 練習 */
+.practice{max-width:1000px}
+.stage{min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;margin:10px 0 20px}
+.strip{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:nowrap}
+.strip .it{width:54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;background:var(--panel);color:var(--muted);border:1px solid var(--line)}
+.strip .it.ok{color:var(--accent);opacity:.6}.strip .it.err{color:var(--red);opacity:.7}
+.strip .it.cur{width:120px;height:120px;font-size:68px;color:var(--text);border:3px solid var(--accent);background:var(--panel2)}
+.strip .it.cur.tone{font-size:40px;flex-direction:column;line-height:1.1}
+.strip .it.cur.tone small{font-size:18px;color:var(--muted)}
+.hintline{min-height:32px;color:var(--muted);font-size:19px}
+.hintline b{color:var(--accent)}
+.msg{min-height:30px;color:var(--red);font-weight:700;text-align:center}
+.word{display:flex;gap:18px;justify-content:center}
+.word .ch{display:flex;flex-direction:column;align-items:center;gap:6px}
+.word .ch .han{font-size:64px;font-weight:900;line-height:1}
+.word .zy{display:flex;gap:4px}
+.word .zy span{min-width:38px;height:44px;border-radius:10px;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:var(--muted)}
+.word .zy span.done{color:var(--accent);border-color:#2b5c4c}
+.word .zy span.focus.done{color:var(--accent)}
+.word .zy span.focus{color:var(--amber);border-color:#5a4a2a}
+.word .zy span.now{border:2px solid var(--accent);color:var(--text);background:var(--panel2)}
+.nextwords{color:var(--muted);font-size:18px}
+.sentence{font-size:38px;font-weight:700;letter-spacing:2px;line-height:1.8;text-align:center}
+.sentence .slot{display:inline-flex;width:46px;height:52px;vertical-align:middle;border-radius:10px;border:2px dashed #45534f;align-items:center;justify-content:center;margin:0 2px;font-size:34px}
+.sentence .slot.done{border:none;color:var(--accent)}
+.sentence .slot.now{border:3px solid var(--accent);background:var(--panel2)}
+.punct-big{font-size:110px;font-weight:900;line-height:1;width:180px;height:180px;display:flex;align-items:center;justify-content:center;border:3px solid var(--accent);border-radius:28px;background:var(--panel2)}
+.combo{display:flex;gap:8px;align-items:center;justify-content:center;font-size:22px;flex-wrap:wrap}
+.typebox{width:100%;max-width:460px;font-size:34px;text-align:center;padding:14px;border-radius:18px;background:#141b19;border:2px solid var(--accent);outline:none;resize:none;height:84px}
+.stats-live{display:flex;gap:18px;color:var(--muted)}
+.stats-live b{color:var(--text)}
+
+/* 鍵盤 */
+.kb{--k:clamp(34px,calc((100vw - 90px)/12.8),64px);--g:calc(var(--k)*.12);display:flex;flex-direction:column;gap:var(--g);width:max-content;margin:0 auto;padding:18px;background:#0d1210;border-radius:22px;border:1px solid var(--line)}
+.kb-r{display:flex;gap:var(--g)}
+.key{width:var(--k);height:var(--k);border-radius:calc(var(--k)*.18);background:var(--panel2);border:1px solid #33403c;border-bottom:4px solid var(--fc);position:relative;display:flex;align-items:center;justify-content:center;font-size:calc(var(--k)*.42);font-weight:700;transition:background .1s,transform .1s}
+.key .en{position:absolute;top:2px;left:5px;font-size:calc(var(--k)*.2);color:var(--muted);font-weight:500}
+.key.dim{opacity:.28}
+.key.lit{background:var(--accent);color:#fff;border-color:#8be0c3;box-shadow:0 0 0 4px #3db59255,0 0 26px #3db59299;transform:translateY(-2px);opacity:1}
+.key.lit .en{color:#e3fff5}
+.key.good{background:#2d6b57}
+.key.bad{background:var(--red);color:#fff;opacity:1}
+.key.space{width:calc(var(--k)*6.3)}
+.legend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;color:var(--muted);font-size:14px;margin-top:10px}
+.legend i{display:inline-block;width:14px;height:5px;border-radius:3px;margin-right:5px;vertical-align:middle}
+
+/* 文章打字 */
+.artbox{--cw:34px;max-width:900px;margin:0 auto}
+.artbox.zy{--cw:50px}
+.aline{padding:12px 18px;border-radius:16px;margin-bottom:10px;opacity:.4;overflow-x:auto}
+.aline.para{margin-top:18px}
+.aline.cur{opacity:1;background:var(--panel);border:1px solid var(--line)}
+.aline.done{opacity:.65}
+.src,.typ{display:flex;flex-wrap:nowrap;align-items:center}
+.aline .c{width:var(--cw);flex:none;text-align:center}
+.src{font-size:30px;line-height:1.6}
+.kai,.artbox .src,.artbox .typ,.ain{font-family:"DFKai-SB","BiauKai","標楷體","TW-Kai","LXGW WenKai TC",serif}
+.artbox .src{font-size:32px}
+.artbox.zy .src{font-family:'Bpmf Zihi Kai Std',"DFKai-SB","BiauKai","標楷體",serif;text-align:left}
+.src .c.err{color:var(--red)}
+.src .c.next{background:var(--accentBg);border-radius:8px;box-shadow:inset 0 -3px 0 var(--accent)}
+.typ{font-size:28px;min-height:50px;border-top:2px dashed var(--line);margin-top:4px;padding-top:4px}
+.typ .c.ok{color:var(--accent)}
+.typ .c.bad{color:#fff;background:var(--red);border-radius:6px}
+.ain{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:28px;caret-color:var(--accent);padding:0;letter-spacing:calc(var(--cw) - 28px)}
+
+/* 結果 */
+.result{max-width:720px;margin:4vh auto 0;text-align:center}
+.bigstats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0}
+.bigstats .card{padding:18px}
+.bigstats b{display:block;font-size:44px;line-height:1.1}
+
+/* 老師 */
+.stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:18px 0}
+.stat-cards .card b{display:block;font-size:44px;line-height:1.1;margin-top:6px}
+.stat-cards .card b small{font-size:22px;color:var(--muted)}
+table{width:100%;border-collapse:collapse}
+th{color:var(--muted);font-weight:500;text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);font-size:15px;white-space:nowrap}
+td{white-space:nowrap;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.num,th.num{text-align:right}
+.tablebox{overflow-x:auto}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-start;justify-content:center;z-index:50;padding:5vh 16px;overflow:auto}
+.modal .card{width:100%;max-width:860px;position:relative}
+.modal .close{position:absolute;top:16px;right:16px}
+textarea.input{min-height:150px;font-family:inherit}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);padding:10px 22px;border-radius:14px;z-index:60}
+#printArea{display:none}
+@media print{
+  body *{visibility:hidden}
+  #printArea,#printArea *{visibility:visible}
+  #printArea{display:grid!important;position:absolute;left:0;top:0;width:100%;grid-template-columns:1fr 1fr;gap:8px;color:#000;background:#fff;font-size:15px}
+  #printArea .pc{border:1px dashed #888;padding:10px 14px;break-inside:avoid}
+  #printArea .pc b{font-size:22px}
+}
+@media (max-width:820px){
+  .hero{grid-template-columns:1fr}.hero h1{font-size:44px}.hero-art{display:none}
+  .stat-cards{grid-template-columns:1fr 1fr}
+  .bigstats b{font-size:32px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal" class="modal hidden"></div>
+<div id="printArea"></div>
+<script>
+/* =========================================================
+   設定：部署 Google Apps Script 後，把網址（/exec 結尾）貼在下面。
+   留空 = 試玩模式：資料只存在這台電腦的瀏覽器裡。
+   ========================================================= */
+const CONFIG = {
+  API_URL: '',
+};
+
+const DEMO = !CONFIG.API_URL;
+const app = document.getElementById('app');
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const SS = {
+  get(k, d) { try { const v = sessionStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { sessionStorage.removeItem(k); } catch (e) {} },
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ICON = {
+  back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+  bag: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z"/><path d="M9 6V4.5a3 3 0 0 1 6 0V6M6 13h12M10 17h4"/></svg>',
+  board: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 13l2 2 4-4"/></svg>',
+  kb: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 15h10"/></svg>',
+  out: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/></svg>',
+  refresh: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>',
+  down: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  lock: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+};
+
+/* ===================== 鍵盤資料（標準注音／大千） ===================== */
+const KB_ROWS = [
+  { off: 0, keys: [['Digit1', '1', 'ㄅ'], ['Digit2', '2', 'ㄉ'], ['Digit3', '3', 'ˇ'], ['Digit4', '4', 'ˋ'], ['Digit5', '5', 'ㄓ'], ['Digit6', '6', 'ˊ'], ['Digit7', '7', '˙'], ['Digit8', '8', 'ㄚ'], ['Digit9', '9', 'ㄞ'], ['Digit0', '0', 'ㄢ'], ['Minus', '-', 'ㄦ']] },
+  { off: .5, keys: [['KeyQ', 'Q', 'ㄆ'], ['KeyW', 'W', 'ㄊ'], ['KeyE', 'E', 'ㄍ'], ['KeyR', 'R', 'ㄐ'], ['KeyT', 'T', 'ㄔ'], ['KeyY', 'Y', 'ㄗ'], ['KeyU', 'U', 'ㄧ'], ['KeyI', 'I', 'ㄛ'], ['KeyO', 'O', 'ㄟ'], ['KeyP', 'P', 'ㄣ']] },
+  { off: .75, keys: [['KeyA', 'A', 'ㄇ'], ['KeyS', 'S', 'ㄋ'], ['KeyD', 'D', 'ㄎ'], ['KeyF', 'F', 'ㄑ'], ['KeyG', 'G', 'ㄕ'], ['KeyH', 'H', 'ㄘ'], ['KeyJ', 'J', 'ㄨ'], ['KeyK', 'K', 'ㄜ'], ['KeyL', 'L', 'ㄠ'], ['Semicolon', ';', 'ㄤ']] },
+  { off: 1.25, keys: [['KeyZ', 'Z', 'ㄈ'], ['KeyX', 'X', 'ㄌ'], ['KeyC', 'C', 'ㄏ'], ['KeyV', 'V', 'ㄒ'], ['KeyB', 'B', 'ㄖ'], ['KeyN', 'N', 'ㄙ'], ['KeyM', 'M', 'ㄩ'], ['Comma', ',', 'ㄝ'], ['Period', '.', 'ㄡ'], ['Slash', '/', 'ㄥ']] },
+];
+const FINGER_COLS = [0, 1, 2, 3, 3, 4, 4, 5, 6, 7, 7];
+const FINGER_NAME = ['左手小指', '左手無名指', '左手中指', '左手食指', '右手食指', '右手中指', '右手無名指', '右手小指', '大拇指'];
+const FINGER_COLOR = ['#b48ad8', '#6aa7e0', '#e3ac52', '#3db592', '#3db592', '#e3ac52', '#6aa7e0', '#b48ad8', '#7d8d88'];
+const SYM2KEY = {}, CODE2SYM = {};
+KB_ROWS.forEach(r => r.keys.forEach((k, i) => { SYM2KEY[k[2]] = { code: k[0], en: k[1], finger: FINGER_COLS[i] }; CODE2SYM[k[0]] = k[2]; }));
+SYM2KEY['ˉ'] = { code: 'Space', en: '空白鍵', finger: 8 }; CODE2SYM.Space = 'ˉ';
+const TONE_NAME = { 'ˉ': '一聲', 'ˊ': '二聲', 'ˇ': '三聲', 'ˋ': '四聲', '˙': '輕聲' };
+const TONES = 'ˉˊˇˋ˙';
+const symLabel = s => s === 'ˉ' ? '一聲（空白鍵）' : (TONE_NAME[s] ? `${s} ${TONE_NAME[s]}` : s);
+const ALL_SYMS = Object.keys(SYM2KEY);
+
+/* ===================== 關卡 ===================== */
+const LEVELS = [
+  { id: 'k1', group: '分區練習：打詞語', type: 'zone', sec: 'zy', title: '左手小指、無名指', keys: 'ㄅㄆㄇㄈㄉㄊㄋㄌ' },
+  { id: 'k2', group: '分區練習：打詞語', type: 'zone', sec: 'zy', title: '左手中指、食指', keys: 'ㄍㄎㄏㄐㄑㄒ' },
+  { id: 'k3', group: '分區練習：打詞語', type: 'zone', sec: 'zy', title: '中間兩排（食指）', keys: 'ㄓㄔㄕㄖㄗㄘㄙ' },
+  { id: 'k4', group: '分區練習：打詞語', type: 'zone', sec: 'zy', title: '右手食指、中指', keys: 'ㄧㄨㄩㄚㄛㄜㄝ' },
+  { id: 'k5', group: '分區練習：打詞語', type: 'zone', sec: 'zy', title: '右手無名指、小指', keys: 'ㄞㄟㄠㄡㄢㄣㄤㄥㄦ' },
+  { id: 'k6', group: '分區練習：打詞語', type: 'zone', sec: 'zy', title: '聲調', keys: TONES },
+  { id: 'k7', group: '綜合練習', type: 'zone', sec: 'zy', title: '全部注音大混合', keys: 'all' },
+  { id: 'p1', group: '標點符號', type: 'punct', sec: 'pu', title: '逗號、句號、頓號', chars: '，。、' },
+  { id: 'p2', group: '標點符號', type: 'punct', sec: 'pu', title: '問號、驚嘆號、冒號、分號', chars: '？！：；' },
+  { id: 'p3', group: '標點符號', type: 'punct', sec: 'pu', title: '引號、括號', chars: '「」（）' },
+  { id: 'p4', group: '標點符號', type: 'sentence', sec: 'pu', title: '句子裡的標點' },
+  { id: 't1', group: '小工具', type: 'tool', sec: 'pu', title: '符號小鍵盤', chars: '《》『』〈〉' },
+];
+const LEVEL_BY_ID = Object.fromEntries(LEVELS.map(l => [l.id, l]));
+const MODE_NAMES = { 1: '亮燈', 2: '提示', 3: '挑戰' };
+const MODE_DESC = {
+  1: '要按的鍵會亮起來',
+  2: '停 3 秒或按錯才亮',
+  3: '鍵盤上沒有注音，按錯才提示',
+};
+
+/* 標點：微軟注音（Windows）快捷鍵。學校電腦若不同，改這裡就好 */
+const PUNCT = {
+  '，': { name: '逗號', keys: ['Ctrl', ','] },
+  '。': { name: '句號', keys: ['Ctrl', '.'] },
+  '、': { name: '頓號', keys: ['Ctrl', "'"] },
+  '？': { name: '問號', keys: ['Ctrl', 'Shift', '/'] },
+  '！': { name: '驚嘆號', keys: ['Ctrl', 'Shift', '1'] },
+  '：': { name: '冒號', keys: ['Ctrl', 'Shift', ';'] },
+  '；': { name: '分號', keys: ['Ctrl', ';'] },
+  '「': { name: '上引號', keys: ['Ctrl', '['], note: '如果出現的是【，按 ↓ 改選「' },
+  '」': { name: '下引號', keys: ['Ctrl', ']'], note: '如果出現的是】，按 ↓ 改選」' },
+  '（': { name: '左括號', keys: ['Ctrl', 'Shift', '9'] },
+  '）': { name: '右括號', keys: ['Ctrl', 'Shift', '0'] },
+  '《': { name: '左書名號', keys: ['Ctrl', 'Alt', ','], note: '打開符號小鍵盤，用滑鼠點選；再按一次 Ctrl + Alt + , 關掉' },
+  '》': { name: '右書名號', keys: ['Ctrl', 'Alt', ','], note: '打開符號小鍵盤，用滑鼠點選；再按一次 Ctrl + Alt + , 關掉' },
+  '『': { name: '左雙引號', keys: ['Ctrl', 'Alt', ','], note: '打開符號小鍵盤，用滑鼠點選；再按一次 Ctrl + Alt + , 關掉' },
+  '』': { name: '右雙引號', keys: ['Ctrl', 'Alt', ','], note: '打開符號小鍵盤，用滑鼠點選；再按一次 Ctrl + Alt + , 關掉' },
+  '〈': { name: '左篇名號', keys: ['Ctrl', 'Alt', ','], note: '打開符號小鍵盤，用滑鼠點選；再按一次 Ctrl + Alt + , 關掉' },
+  '〉': { name: '右篇名號', keys: ['Ctrl', 'Alt', ','], note: '打開符號小鍵盤，用滑鼠點選；再按一次 Ctrl + Alt + , 關掉' },
+};
+const PUNCT_IN_SENTENCE = '，。、？！：；「」（）';
+const HALF = { ',': '，', '.': '。', "'": '、', '?': '？', '!': '！', ':': '：', ';': '；', '[': '「', ']': '」', '(': '（', ')': '）', '<': '《', '>': '》' };
+
+const WORDS = [
+  ['學校', ['ㄒㄩㄝˊ', 'ㄒㄧㄠˋ']], ['老師', ['ㄌㄠˇ', 'ㄕ']], ['同學', ['ㄊㄨㄥˊ', 'ㄒㄩㄝˊ']], ['朋友', ['ㄆㄥˊ', 'ㄧㄡˇ']],
+  ['今天', ['ㄐㄧㄣ', 'ㄊㄧㄢ']], ['明天', ['ㄇㄧㄥˊ', 'ㄊㄧㄢ']], ['電腦', ['ㄉㄧㄢˋ', 'ㄋㄠˇ']], ['鍵盤', ['ㄐㄧㄢˋ', 'ㄆㄢˊ']],
+  ['注音', ['ㄓㄨˋ', 'ㄧㄣ']], ['練習', ['ㄌㄧㄢˋ', 'ㄒㄧˊ']], ['打字', ['ㄉㄚˇ', 'ㄗˋ']], ['台灣', ['ㄊㄞˊ', 'ㄨㄢ']],
+  ['家人', ['ㄐㄧㄚ', 'ㄖㄣˊ']], ['吃飯', ['ㄔ', 'ㄈㄢˋ']], ['喝水', ['ㄏㄜ', 'ㄕㄨㄟˇ']], ['睡覺', ['ㄕㄨㄟˋ', 'ㄐㄧㄠˋ']],
+  ['快樂', ['ㄎㄨㄞˋ', 'ㄌㄜˋ']], ['生日', ['ㄕㄥ', 'ㄖˋ']], ['蘋果', ['ㄆㄧㄥˊ', 'ㄍㄨㄛˇ']], ['音樂', ['ㄧㄣ', 'ㄩㄝˋ']],
+  ['運動', ['ㄩㄣˋ', 'ㄉㄨㄥˋ']], ['下課', ['ㄒㄧㄚˋ', 'ㄎㄜˋ']], ['作業', ['ㄗㄨㄛˋ', 'ㄧㄝˋ']], ['考試', ['ㄎㄠˇ', 'ㄕˋ']],
+  ['認真', ['ㄖㄣˋ', 'ㄓㄣ']], ['努力', ['ㄋㄨˇ', 'ㄌㄧˋ']], ['草地', ['ㄘㄠˇ', 'ㄉㄧˋ']], ['四季', ['ㄙˋ', 'ㄐㄧˋ']],
+  ['兒童', ['ㄦˊ', 'ㄊㄨㄥˊ']], ['歐洲', ['ㄡ', 'ㄓㄡ']], ['恩情', ['ㄣ', 'ㄑㄧㄥˊ']], ['阿姨', ['ㄚ', 'ㄧˊ']],
+  ['春天', ['ㄔㄨㄣ', 'ㄊㄧㄢ']], ['貓咪', ['ㄇㄠ', 'ㄇㄧ']], ['菠菜', ['ㄅㄛ', 'ㄘㄞˋ']], ['飛機', ['ㄈㄟ', 'ㄐㄧ']],
+  ['汽車', ['ㄑㄧˋ', 'ㄔㄜ']], ['森林', ['ㄙㄣ', 'ㄌㄧㄣˊ']], ['圖書館', ['ㄊㄨˊ', 'ㄕㄨ', 'ㄍㄨㄢˇ']], ['謝謝', ['ㄒㄧㄝˋ', 'ㄒㄧㄝ˙']],
+  ['骯髒', ['ㄤ', 'ㄗㄤ']],
+];
+/* 分區詞庫：每個詞都至少用到兩次該區的注音 */
+const ZONE_WORDS = {
+  k1: [['爸爸', ['ㄅㄚˋ', 'ㄅㄚ˙']], ['媽媽', ['ㄇㄚ', 'ㄇㄚ˙']], ['弟弟', ['ㄉㄧˋ', 'ㄉㄧ˙']], ['妹妹', ['ㄇㄟˋ', 'ㄇㄟ˙']],
+    ['寶貝', ['ㄅㄠˇ', 'ㄅㄟˋ']], ['跑步', ['ㄆㄠˇ', 'ㄅㄨˋ']], ['皮膚', ['ㄆㄧˊ', 'ㄈㄨ']], ['麵包', ['ㄇㄧㄢˋ', 'ㄅㄠ']],
+    ['地圖', ['ㄉㄧˋ', 'ㄊㄨˊ']], ['老闆', ['ㄌㄠˇ', 'ㄅㄢˇ']], ['牛奶', ['ㄋㄧㄡˊ', 'ㄋㄞˇ']], ['奶奶', ['ㄋㄞˇ', 'ㄋㄞ˙']],
+    ['大樓', ['ㄉㄚˋ', 'ㄌㄡˊ']], ['頭髮', ['ㄊㄡˊ', 'ㄈㄚˇ']], ['名牌', ['ㄇㄧㄥˊ', 'ㄆㄞˊ']], ['打雷', ['ㄉㄚˇ', 'ㄌㄟˊ']],
+    ['美麗', ['ㄇㄟˇ', 'ㄌㄧˋ']], ['土地', ['ㄊㄨˇ', 'ㄉㄧˋ']], ['拍賣', ['ㄆㄞ', 'ㄇㄞˋ']], ['南方', ['ㄋㄢˊ', 'ㄈㄤ']],
+    ['蜜蜂', ['ㄇㄧˋ', 'ㄈㄥ']], ['腦袋', ['ㄋㄠˇ', 'ㄉㄞˋ']], ['電腦', ['ㄉㄧㄢˋ', 'ㄋㄠˇ']], ['努力', ['ㄋㄨˇ', 'ㄌㄧˋ']]],
+  k2: [['哥哥', ['ㄍㄜ', 'ㄍㄜ˙']], ['姐姐', ['ㄐㄧㄝˇ', 'ㄐㄧㄝ˙']], ['可口', ['ㄎㄜˇ', 'ㄎㄡˇ']], ['歡喜', ['ㄏㄨㄢ', 'ㄒㄧˇ']],
+    ['機器', ['ㄐㄧ', 'ㄑㄧˋ']], ['學習', ['ㄒㄩㄝˊ', 'ㄒㄧˊ']], ['結果', ['ㄐㄧㄝˊ', 'ㄍㄨㄛˇ']], ['開會', ['ㄎㄞ', 'ㄏㄨㄟˋ']],
+    ['新鮮', ['ㄒㄧㄣ', 'ㄒㄧㄢ']], ['家具', ['ㄐㄧㄚ', 'ㄐㄩˋ']], ['客氣', ['ㄎㄜˋ', 'ㄑㄧˋ']], ['高興', ['ㄍㄠ', 'ㄒㄧㄥˋ']],
+    ['好看', ['ㄏㄠˇ', 'ㄎㄢˋ']], ['火鍋', ['ㄏㄨㄛˇ', 'ㄍㄨㄛ']], ['星期', ['ㄒㄧㄥ', 'ㄑㄧˊ']], ['黃金', ['ㄏㄨㄤˊ', 'ㄐㄧㄣ']],
+    ['公雞', ['ㄍㄨㄥ', 'ㄐㄧ']], ['寄信', ['ㄐㄧˋ', 'ㄒㄧㄣˋ']], ['考古', ['ㄎㄠˇ', 'ㄍㄨˇ']], ['學校', ['ㄒㄩㄝˊ', 'ㄒㄧㄠˋ']],
+    ['家鄉', ['ㄐㄧㄚ', 'ㄒㄧㄤ']], ['經過', ['ㄐㄧㄥ', 'ㄍㄨㄛˋ']], ['氣球', ['ㄑㄧˋ', 'ㄑㄧㄡˊ']], ['可惜', ['ㄎㄜˇ', 'ㄒㄧ']]],
+  k3: [['知識', ['ㄓ', 'ㄕˋ']], ['支持', ['ㄓ', 'ㄔˊ']], ['吃素', ['ㄔ', 'ㄙㄨˋ']], ['師生', ['ㄕ', 'ㄕㄥ']],
+    ['日子', ['ㄖˋ', 'ㄗ˙']], ['字詞', ['ㄗˋ', 'ㄘˊ']], ['四次', ['ㄙˋ', 'ㄘˋ']], ['自私', ['ㄗˋ', 'ㄙ']],
+    ['色彩', ['ㄙㄜˋ', 'ㄘㄞˇ']], ['層次', ['ㄘㄥˊ', 'ㄘˋ']], ['素材', ['ㄙㄨˋ', 'ㄘㄞˊ']], ['時鐘', ['ㄕˊ', 'ㄓㄨㄥ']],
+    ['城市', ['ㄔㄥˊ', 'ㄕˋ']], ['傳說', ['ㄔㄨㄢˊ', 'ㄕㄨㄛ']], ['熱水', ['ㄖㄜˋ', 'ㄕㄨㄟˇ']], ['仍然', ['ㄖㄥˊ', 'ㄖㄢˊ']],
+    ['早餐', ['ㄗㄠˇ', 'ㄘㄢ']], ['嘴唇', ['ㄗㄨㄟˇ', 'ㄔㄨㄣˊ']], ['準時', ['ㄓㄨㄣˇ', 'ㄕˊ']], ['草叢', ['ㄘㄠˇ', 'ㄘㄨㄥˊ']],
+    ['粗糙', ['ㄘㄨ', 'ㄘㄠ']], ['認真', ['ㄖㄣˋ', 'ㄓㄣ']], ['準則', ['ㄓㄨㄣˇ', 'ㄗㄜˊ']], ['生日', ['ㄕㄥ', 'ㄖˋ']]],
+  k4: [['阿姨', ['ㄚ', 'ㄧˊ']], ['語言', ['ㄩˇ', 'ㄧㄢˊ']], ['下雨', ['ㄒㄧㄚˋ', 'ㄩˇ']], ['月亮', ['ㄩㄝˋ', 'ㄌㄧㄤˋ']],
+    ['婆婆', ['ㄆㄛˊ', 'ㄆㄛ˙']], ['伯伯', ['ㄅㄛˊ', 'ㄅㄛ˙']], ['葉子', ['ㄧㄝˋ', 'ㄗ˙']], ['烏鴉', ['ㄨ', 'ㄧㄚ']],
+    ['玉米', ['ㄩˋ', 'ㄇㄧˇ']], ['雪花', ['ㄒㄩㄝˇ', 'ㄏㄨㄚ']], ['夜晚', ['ㄧㄝˋ', 'ㄨㄢˇ']], ['喝茶', ['ㄏㄜ', 'ㄔㄚˊ']],
+    ['菠蘿', ['ㄅㄛ', 'ㄌㄨㄛˊ']], ['圖畫', ['ㄊㄨˊ', 'ㄏㄨㄚˋ']], ['學業', ['ㄒㄩㄝˊ', 'ㄧㄝˋ']], ['小魚', ['ㄒㄧㄠˇ', 'ㄩˊ']],
+    ['鴨子', ['ㄧㄚ', 'ㄗ˙']], ['摸魚', ['ㄇㄛ', 'ㄩˊ']], ['特色', ['ㄊㄜˋ', 'ㄙㄜˋ']], ['作業', ['ㄗㄨㄛˋ', 'ㄧㄝˋ']],
+    ['蘋果', ['ㄆㄧㄥˊ', 'ㄍㄨㄛˇ']], ['音樂', ['ㄧㄣ', 'ㄩㄝˋ']], ['快樂', ['ㄎㄨㄞˋ', 'ㄌㄜˋ']], ['下課', ['ㄒㄧㄚˋ', 'ㄎㄜˋ']]],
+  k5: [['愛心', ['ㄞˋ', 'ㄒㄧㄣ']], ['口袋', ['ㄎㄡˇ', 'ㄉㄞˋ']], ['安靜', ['ㄢ', 'ㄐㄧㄥˋ']], ['晚安', ['ㄨㄢˇ', 'ㄢ']],
+    ['森林', ['ㄙㄣ', 'ㄌㄧㄣˊ']], ['長城', ['ㄔㄤˊ', 'ㄔㄥˊ']], ['方向', ['ㄈㄤ', 'ㄒㄧㄤˋ']], ['晚飯', ['ㄨㄢˇ', 'ㄈㄢˋ']],
+    ['黑板', ['ㄏㄟ', 'ㄅㄢˇ']], ['老鷹', ['ㄌㄠˇ', 'ㄧㄥ']], ['手錶', ['ㄕㄡˇ', 'ㄅㄧㄠˇ']], ['風箏', ['ㄈㄥ', 'ㄓㄥ']],
+    ['燈光', ['ㄉㄥ', 'ㄍㄨㄤ']], ['太陽', ['ㄊㄞˋ', 'ㄧㄤˊ']], ['海浪', ['ㄏㄞˇ', 'ㄌㄤˋ']], ['飛翔', ['ㄈㄟ', 'ㄒㄧㄤˊ']],
+    ['跑道', ['ㄆㄠˇ', 'ㄉㄠˋ']], ['門窗', ['ㄇㄣˊ', 'ㄔㄨㄤ']], ['開心', ['ㄎㄞ', 'ㄒㄧㄣ']], ['好友', ['ㄏㄠˇ', 'ㄧㄡˇ']],
+    ['歐洲', ['ㄡ', 'ㄓㄡ']], ['骯髒', ['ㄤ', 'ㄗㄤ']], ['兒童', ['ㄦˊ', 'ㄊㄨㄥˊ']], ['恩情', ['ㄣ', 'ㄑㄧㄥˊ']]],
+};
+const ALL_WORDS = (() => { const seen = new Set(), out = []; [...Object.values(ZONE_WORDS).flat(), ...WORDS].forEach(w => { if (!seen.has(w[0])) { seen.add(w[0]); out.push(w); } }); return out; })();
+function zoneKeys(L) { return L.keys === 'all' ? ALL_SYMS : [...L.keys]; }
+function learnedSet(L) {
+  const idx = LEVELS.indexOf(L), set = new Set();
+  LEVELS.slice(0, idx + 1).filter(l => l.type === 'zone').forEach(l => zoneKeys(l).forEach(k => set.add(k)));
+  return set;
+}
+
+const SENTENCES = [
+  '今天天氣很好，我們去公園玩。',
+  '我喜歡蘋果、香蕉和葡萄。',
+  '你吃飽了嗎？',
+  '哇！好漂亮的煙火。',
+  '老師說：「明天要考試。」',
+  '下雨了，記得帶傘！',
+  '他問：「你要去哪裡？」',
+  '請準備：課本、鉛筆、橡皮擦。',
+  '這本書很有趣；那本書很無聊。',
+  '弟弟（三歲）很喜歡唱歌。',
+  '媽媽說：「快來吃飯！」',
+  '春天到了，花都開了。',
+];
+
+/* ===================== 共用：成績規則 ===================== */
+function parseWeak(str) {
+  const o = {}; String(str || '').replace(/(\S)×(\d+)/g, (m, s, n) => { o[s] = (o[s] || 0) + Number(n); }); return o;
+}
+function applyAttempt(progress, a, passAcc) {
+  const p = JSON.parse(JSON.stringify(progress || {}));
+  const e = p[a.level] || { stars: 0, bestAcc: 0, bestKpm: 0, plays: 0 };
+  e.plays++;
+  e.bestAcc = Math.max(e.bestAcc, a.acc);
+  if (a.acc >= passAcc) { e.stars = Math.max(e.stars, a.mode); e.bestKpm = Math.max(e.bestKpm, a.kpm); }
+  p[a.level] = e;
+  if (/^[acs]/.test(a.level)) {
+    e.bestKpm = Math.max(e.bestKpm, a.kpm);
+    p._art = p._art || {}; p._art[a.level] = a.endLine || 0;
+    return p;
+  }
+  const w = p._weak || {}, nw = {};
+  Object.keys(w).forEach(k => { const v = Math.round(w[k] * 0.7 * 10) / 10; if (v >= 0.5) nw[k] = v; });
+  const add = parseWeak(a.weak);
+  Object.keys(add).forEach(k => { nw[k] = Math.round(((nw[k] || 0) + add[k]) * 10) / 10; });
+  p._weak = nw;
+  return p;
+}
+
+/* ===================== 後端呼叫 ===================== */
+async function api(action, data = {}) {
+  if (DEMO) return mockApi(action, JSON.parse(JSON.stringify(data)));
+  const res = await fetch(CONFIG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...data }) });
+  const j = await res.json();
+  if (!j.ok) { const err = new Error(j.error || '發生錯誤'); err.code = j.code || 'server'; throw err; }
+  return j;
+}
+
+/* ---------- 試玩模式：用瀏覽器 localStorage 假裝後端 ---------- */
+const MOCK_TOKENS = new Proxy({}, {
+  get: (o, k) => SS.get('zy_mock_tokens', {})[k],
+  set: (o, k, v) => { const t = SS.get('zy_mock_tokens', {}); t[k] = v; SS.set('zy_mock_tokens', t); return true; },
+});
+function mockDB() {
+  let db = LS.get('zy_demo_db', null);
+  if (!db) {
+    db = { students: [], records: [], articles: [], settings: { teacherPassword: '0928', passAcc: 90, unlockAll: false } };
+    [['701', '01', '王小明', '1234'], ['701', '02', '林小美', '5678'], ['701', '03', '陳大文', '2468'], ['702', '01', '張小華', '1357']]
+      .forEach(([cls, seat, name, pwd]) => db.students.push({ id: cls + seat, cls, seat, name, pwd, active: true, progress: {}, last: '' }));
+    const s = db.students[0], now = Date.now();
+    [[1, 92, 38, 'ㄌ×2、ㄋ×1', 3], [2, 86, 41, 'ㄌ×3、ㄈ×2', 2], [2, 94, 47, 'ㄌ×1', 1]].forEach(([mode, acc, kpm, weak, d]) => {
+      const a = { level: 'k1', levelName: LEVEL_BY_ID.k1.title, mode, n: 30, errors: Math.round(30 / acc * 100 - 30), secs: Math.round(30 / kpm * 60), kpm, acc, weak };
+      const t = new Date(now - d * 86400000).toISOString();
+      db.records.push({ time: t, id: s.id, cls: s.cls, seat: s.seat, name: s.name, ...a });
+      s.progress = applyAttempt(s.progress, a, 90); s.last = t;
+    });
+    LS.set('zy_demo_db', db);
+  }
+  return db;
+}
+function mockApi(action, d) {
+  const db = mockDB();
+  const save = () => LS.set('zy_demo_db', db);
+  const fail = (msg, code) => { const e = new Error(msg); e.code = code || 'server'; throw e; };
+  const sess = role => { const s = MOCK_TOKENS[d.token]; if (!s || s.role !== role) fail('登入過期，請重新登入', 'auth'); return s; };
+  const pub = s => ({ id: s.id, cls: s.cls, seat: s.seat, name: s.name, sections: s.sections || ALL_SECS });
+  const setPub = () => ({ passAcc: db.settings.passAcc, unlockAll: db.settings.unlockAll });
+  switch (action) {
+    case 'roster': {
+      const classes = {};
+      db.students.filter(s => s.active).sort((a, b) => a.id.localeCompare(b.id)).forEach(s => { (classes[s.cls] = classes[s.cls] || []).push(pub(s)); });
+      return { ok: true, classes };
+    }
+    case 'login': {
+      const s = db.students.find(x => x.id === d.id);
+      if (!s || !s.active) fail('找不到這個帳號');
+      if (String(d.pwd) !== s.pwd) fail('密碼不對，再試一次');
+      const token = 'm' + Math.random().toString(36).slice(2); MOCK_TOKENS[token] = { role: 'student', id: s.id };
+      return { ok: true, token, student: pub(s), progress: s.progress, settings: setPub(), articles: db.articles || [] };
+    }
+    case 'submit': {
+      const ss = sess('student'); const s = db.students.find(x => x.id === ss.id); const a = d.attempt;
+      const t = new Date().toISOString();
+      db.records.push({ time: t, id: s.id, cls: s.cls, seat: s.seat, name: s.name, ...a });
+      s.progress = applyAttempt(s.progress, a, db.settings.passAcc); s.last = t; save();
+      return { ok: true, progress: s.progress };
+    }
+    case 'teacherLogin': {
+      if (String(d.pwd) !== String(db.settings.teacherPassword)) fail('密碼不對');
+      const token = 't' + Math.random().toString(36).slice(2); MOCK_TOKENS[token] = { role: 'teacher' };
+      return { ok: true, token };
+    }
+    case 't_data': sess('teacher'); return { ok: true, students: db.students, records: db.records.slice(-5000), settings: setPub(), articles: db.articles || [] };
+    case 't_saveArticle': {
+      sess('teacher'); db.articles = db.articles || []; const a = d.article;
+      const ex = a.id && db.articles.find(x => x.id === a.id);
+      if (ex) Object.assign(ex, { title: a.title, text: a.text, visible: !!a.visible });
+      else db.articles.push({ id: a.id || 'c' + Date.now().toString(36), title: a.title, text: a.text, visible: !!a.visible });
+      save(); return { ok: true };
+    }
+    case 't_setSections': { sess('teacher'); db.students.forEach(s => { if (d.ids.includes(s.id)) s.sections = d.sections.slice(); }); save(); return { ok: true }; }
+    case 't_deleteArticle': { sess('teacher'); db.articles = (db.articles || []).filter(x => x.id !== d.id); save(); return { ok: true }; }
+    case 't_addStudents': {
+      sess('teacher'); const added = [], skipped = [];
+      d.list.forEach(x => {
+        const id = x.cls + x.seat;
+        if (db.students.some(s => s.id === id)) { skipped.push(id + ' ' + x.name); return; }
+        const s = { id, cls: x.cls, seat: x.seat, name: x.name, pwd: randPin(), active: true, progress: {}, last: '' };
+        db.students.push(s); added.push(s);
+      });
+      save(); return { ok: true, added, skipped };
+    }
+    case 't_updateStudent': {
+      sess('teacher'); const s = db.students.find(x => x.id === d.id); if (!s) fail('找不到學生');
+      if (d.patch.resetPwd) s.pwd = randPin();
+      if (typeof d.patch.active === 'boolean') s.active = d.patch.active;
+      if (d.patch.clearProgress) s.progress = {};
+      save(); return { ok: true, student: s };
+    }
+    case 't_deleteStudent': { sess('teacher'); db.students = db.students.filter(x => x.id !== d.id); save(); return { ok: true }; }
+    case 't_settings': {
+      sess('teacher');
+      if (d.settings.passAcc != null) db.settings.passAcc = Number(d.settings.passAcc);
+      if (d.settings.unlockAll != null) db.settings.unlockAll = !!d.settings.unlockAll;
+      if (d.settings.teacherPassword) db.settings.teacherPassword = String(d.settings.teacherPassword);
+      save(); return { ok: true, settings: setPub() };
+    }
+  }
+  fail('未知動作');
+}
+function randPin() { return String(Math.floor(Math.random() * 10000)).padStart(4, '0'); }
+
+/* ===================== 狀態 ===================== */
+const S = {
+  stu: SS.get('zy_stu', null),      // {token, student, progress, settings}
+  teacher: SS.get('zy_teacher', null), // {token}
+  t: null,                          // 老師資料
+  tTab: 'data', tClass: '',
+};
+let P = null; // 練習中狀態
+
+function toast(msg) {
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg; document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2400);
+}
+function showModal(html) { const m = document.getElementById('modal'); m.innerHTML = `<div class="card"><button class="btn ghost close" onclick="closeModal()">✕</button>${html}</div>`; m.classList.remove('hidden'); }
+function closeModal() { const m = document.getElementById('modal'); m.classList.add('hidden'); m.innerHTML = ''; }
+document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+const demoBanner = () => DEMO ? '<div class="demo-banner">試玩模式：資料只存在這台電腦。接上 Google 試算表後就會存到雲端。試玩帳號 701 王小明，密碼 1234</div>' : '';
+
+/* ===================== 首頁 ===================== */
+function renderHome() {
+  P = null;
+  app.innerHTML = `${demoBanner()}
+  <div class="hero">
+    <div>
+      <span class="tag">${ICON.kb} 注音鍵盤 · 標點快捷鍵</span>
+      <h1>注音打字練習</h1>
+      <p>一區一區認識注音鍵盤，再練詞語和標點符號。按錯的鍵會自動多練幾次。</p>
+      <button class="big-choice primary" onclick="renderStudentLogin()">${ICON.bag}<span><span class="t">我是學生</span><span class="s">選名字、輸入密碼，開始練習</span></span></button>
+      <button class="big-choice" onclick="teacherLoginModal()">${ICON.board}<span><span class="t">我是老師</span><span class="s">建立帳號、看練習成績</span></span></button>
+    </div>
+    <div class="hero-art">
+      <div class="kb-row">${['ㄅ', 'ㄉ', 'ˇ', 'ˋ'].map((z, i) => `<div class="hk"><small>${i + 1}</small>${z}</div>`).join('')}</div>
+      <div class="kb-row" style="margin-left:40px">${[['Q', 'ㄆ'], ['W', 'ㄊ'], ['E', 'ㄍ', 1], ['R', 'ㄐ']].map(k => `<div class="hk ${k[2] ? 'lit' : ''}"><small>${k[0]}</small>${k[1]}</div>`).join('')}</div>
+      <div class="kb-row" style="margin-left:60px">${[['A', 'ㄇ'], ['S', 'ㄋ'], ['D', 'ㄎ'], ['F', 'ㄑ']].map(k => `<div class="hk"><small>${k[0]}</small>${k[1]}</div>`).join('')}</div>
+      <div class="finger">ㄍ 在 E 鍵，用左手中指</div>
+    </div>
+  </div>`;
+}
+
+/* ===================== 學生登入 ===================== */
+let ROSTER = null;
+async function renderStudentLogin() {
+  P = null;
+  app.innerHTML = `${demoBanner()}<div class="wrap"><button class="btn ghost" onclick="renderHome()">${ICON.back} 首頁</button>
+  <div class="card login-card"><h1>你是誰？</h1><p class="muted">選班級和名字，再輸入 4 位數密碼</p><div id="lg">讀取名單中…</div></div></div>`;
+  try {
+    const r = await api('roster'); ROSTER = r.classes;
+  } catch (e) { document.getElementById('lg').innerHTML = `<p class="err">讀不到名單：${esc(e.message)}。請檢查網路，或請老師確認設定。</p><button class="btn" onclick="renderStudentLogin()">重試</button>`; return; }
+  const classes = Object.keys(ROSTER).sort();
+  if (!classes.length) { document.getElementById('lg').innerHTML = '<p class="muted">老師還沒建立學生名單。</p>'; return; }
+  const lastCls = LS.get('zy_lastCls', classes[0]);
+  document.getElementById('lg').innerHTML = `
+    <div class="field"><label>班級</label><select class="input" id="lgCls" onchange="fillNames()">${classes.map(c => `<option ${c === lastCls ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    <div class="field"><label>姓名</label><select class="input" id="lgName"></select></div>
+    <div class="field"><label>密碼（4 位數字）</label><input class="input pin" id="lgPwd" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></div>
+    <div class="err" id="lgErr"></div>
+    <button class="btn primary" style="width:100%;padding:16px;font-size:22px;border-radius:18px" id="lgBtn" onclick="doStudentLogin()">開始練習 →</button>`;
+  fillNames();
+  document.getElementById('lgPwd').addEventListener('keydown', e => { if (e.key === 'Enter') doStudentLogin(); });
+}
+function fillNames() {
+  const cls = document.getElementById('lgCls').value;
+  document.getElementById('lgName').innerHTML = '<option value="">請選你的名字</option>' + (ROSTER[cls] || []).map(s => `<option value="${esc(s.id)}">${esc(s.seat)} 號 ${esc(s.name)}</option>`).join('');
+}
+async function doStudentLogin() {
+  const id = document.getElementById('lgName').value, pwd = document.getElementById('lgPwd').value.trim(), err = document.getElementById('lgErr');
+  if (!id) { err.textContent = '請先選你的名字'; return; }
+  if (!/^\d{4}$/.test(pwd)) { err.textContent = '密碼是 4 位數字'; return; }
+  const btn = document.getElementById('lgBtn'); btn.disabled = true; btn.textContent = '登入中…';
+  try {
+    const r = await api('login', { id, pwd });
+    S.stu = { token: r.token, student: r.student, progress: r.progress || {}, settings: r.settings, articles: r.articles || [] };
+    SS.set('zy_stu', S.stu); LS.set('zy_lastCls', r.student.cls);
+    await flushPending();
+    renderLevels();
+  } catch (e) { err.textContent = e.message; btn.disabled = false; btn.textContent = '開始練習 →'; }
+}
+function studentLogout() { S.stu = null; SS.del('zy_stu'); renderStudentLogin(); }
+
+/* ---------- 暫存未上傳的成績 ---------- */
+function pendingList() { return LS.get('zy_pending', []); }
+async function flushPending() {
+  if (!S.stu) return;
+  let list = pendingList();
+  for (const item of list.filter(x => x.id === S.stu.student.id)) {
+    try {
+      const r = await api('submit', { token: S.stu.token, attempt: item.attempt });
+      S.stu.progress = r.progress; SS.set('zy_stu', S.stu);
+      list = pendingList().filter(x => x.key !== item.key); LS.set('zy_pending', list);
+    } catch (e) { break; }
+  }
+}
+
+/* ===================== 關卡頁 ===================== */
+function levelUnlocked(idx) {
+  const st = S.stu, prev = LEVELS[idx - 1];
+  if (st.settings.unlockAll || !prev || prev.sec !== LEVELS[idx].sec) return true;
+  return ((st.progress[prev.id] || {}).stars || 0) >= 2;
+}
+function renderLevels() {
+  P = null; A = null;
+  const st = S.stu, pr = st.progress, secs = stuSecs(st.student);
+  const VIS = LEVELS.filter(l => secs.includes(l.sec));
+  const passed = VIS.filter(l => ((pr[l.id] || {}).stars || 0) >= 2).length;
+  const pend = pendingList().filter(x => x.id === st.student.id).length;
+  const weak = Object.entries(pr._weak || {}).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => symLabel(x[0]));
+  let html = `${demoBanner()}<div class="topbar"><span class="title">注音打字練習</span><span class="spacer"></span>
+    <span class="chip">${esc(st.student.cls)} 班 ${esc(st.student.seat)} 號 ${esc(st.student.name)}</span>
+    <button class="btn ghost" onclick="studentLogout()">換人</button></div>
+  <div class="wrap">
+    <h1>選一關</h1>
+    ${VIS.length ? `<p class="muted">每關有三種模式：<b>亮燈</b>（要按的鍵會亮）→ <b>提示</b>（停 3 秒才亮）→ <b>挑戰</b>（鍵盤上沒有注音）。正確率到 ${st.settings.passAcc}% 就過關，「提示」模式過關會打開下一關。分區練習會一直打用到這一區注音的詞語，還沒教到的鍵會直接亮起來。</p>
+    <div class="row" style="margin-top:12px"><span class="muted">已過關</span><div class="progress" style="width:220px"><i style="width:${passed / VIS.length * 100}%"></i></div><b>${passed} / ${VIS.length}</b>
+    ${weak.length && secs.includes('zy') ? `<span class="muted" style="margin-left:18px">最近常錯：</span>${weak.map(w => `<span class="chip red">${esc(w)}</span>`).join('')}` : ''}</div>` : '<p class="muted">選一個單元開始打字。</p>'}
+    ${pend ? `<p class="chip amber" style="margin-top:12px">有 ${pend} 筆成績還沒上傳，網路恢復後會自動補傳</p>` : ''}`;
+  let group = '';
+  LEVELS.forEach((L, idx) => {
+    if (!secs.includes(L.sec)) return;
+    if (L.group !== group) { if (group) html += '</div>'; group = L.group; html += `<div class="section-title"><h2>${esc(group)}</h2></div><div class="grid">`; }
+    const e = pr[L.id] || { stars: 0, bestAcc: 0, bestKpm: 0, plays: 0 };
+    const unlocked = levelUnlocked(idx);
+    const nextMode = Math.min(3, e.stars + 1);
+    let preview = '';
+    if (L.type === 'key') preview = (L.keys === 'all' ? ['ㄅ', 'ㄆ', 'ㄇ', '…', 'ㄦ', '＋聲調'] : [...L.keys].map(s => TONE_NAME[s] || s)).map(s => `<span>${esc(s)}</span>`).join('');
+    else if (L.type === 'zone') preview = (L.keys === 'all' ? ['全部注音', '＋聲調'] : [...L.keys].map(s => TONE_NAME[s] || s)).map(s => `<span>${esc(s)}</span>`).join('') + `<div class="muted small" style="width:100%">例：${(ZONE_WORDS[L.id] || ALL_WORDS).slice(0, 4).map(w => w[0]).join('、')}…</div>`;
+    else if (L.type === 'sentence') preview = '<span>老師說：「明天要考試。」</span>';
+    else preview = [...L.chars].map(s => `<span>${s}</span>`).join('');
+    html += `<div class="card level ${unlocked ? '' : 'locked'}">
+      <div class="row"><span class="lv-no">第 ${VIS.indexOf(L) + 1} 關</span>${e.stars >= 3 ? '<span class="chip">全部過關</span>' : ''}</div>
+      <h3>${esc(L.title)}</h3>
+      <div class="lv-keys">${preview}</div>
+      <div class="stars">${[1, 2, 3].map(m => `<span class="star ${e.stars >= m ? 'on' : ''}">${e.stars >= m ? '✓ ' : ''}${MODE_NAMES[m]}</span>`).join('')}</div>
+      <div class="muted small">${e.plays ? `最佳正確率 ${e.bestAcc}%${isKeyLevel(L) ? ` · 速度 ${e.bestKpm} 鍵/分` : ''} · 練過 ${e.plays} 次` : '還沒練習'}</div>
+      <div class="lv-actions">${unlocked ? [1, 2, 3].map(m => `<button class="btn ${m === nextMode ? 'primary' : ''}" ${m > e.stars + 1 ? 'disabled title="先通過前一個模式"' : ''} onclick="startPractice('${L.id}',${m})">${MODE_NAMES[m]}</button>`).join('')
+        : `<span class="muted small">${ICON.lock} 上一關「提示」模式過關後打開</span>`}</div>
+    </div>`;
+  });
+  if (group) html += '</div>';
+  if (secs.includes('se')) html += `<div class="section-title"><h2>勵志短句</h2><span class="muted">從最短的句子打到最長的句子</span></div><div class="grid">${sentenceCards()}</div>`;
+  if (secs.includes('ar')) html += `<div class="section-title"><h2>文章打字</h2><span class="muted">用注音輸入法一排一排打，可開關注音</span></div><div class="grid">${articleCards()}</div>`;
+  html += '</div>';
+  app.innerHTML = html;
+}
+
+/* ===================== 出題 ===================== */
+function weightedPick(arr, weak, avoid) {
+  const w = arr.map(s => 1 + Math.min(3, (weak[s] || 0) * 0.5));
+  for (let t = 0; t < 4; t++) {
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < arr.length; i++) { r -= w[i]; if (r <= 0) { if (arr[i] !== avoid || arr.length < 2) return arr[i]; break; } }
+  }
+  return arr.find(s => s !== avoid) || arr[0];
+}
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function buildSeq(L) {
+  const weak = (S.stu.progress._weak) || {};
+  const seq = [];
+  if (L.type === 'key') {
+    const cur = L.keys === 'all' ? ALL_SYMS : [...L.keys];
+    const idx = LEVELS.indexOf(L);
+    const review = (L.keys !== 'all' && L.id !== 'k6') ? LEVELS.slice(0, idx).filter(l => l.type === 'key').flatMap(l => [...l.keys]) : [];
+    let prev = '';
+    for (let i = 0; i < 30; i++) {
+      const src = review.length && Math.random() < 0.25 ? review : cur;
+      prev = weightedPick(src, weak, prev); seq.push({ sym: prev });
+    }
+  } else if (L.type === 'zone') {
+    const focus = new Set(zoneKeys(L)), learned = learnedSet(L);
+    const pool = (ZONE_WORDS[L.id] || ALL_WORDS).map(w => {
+      const syms = w[1].flatMap(syl => { const c = [...syl]; if (!TONES.includes(c[c.length - 1])) c.push('ˉ'); return c; });
+      return { w, wt: 1 + syms.filter(x => focus.has(x)).reduce((a, x) => a + Math.min(2, (weak[x] || 0) * 0.3), 0) };
+    });
+    const words = [];
+    for (let k = 0; k < 10 && pool.length; k++) {
+      let r = Math.random() * pool.reduce((a, b) => a + b.wt, 0), j = 0;
+      while (j < pool.length - 1 && (r -= pool[j].wt) > 0) j++;
+      words.push(pool.splice(j, 1)[0].w);
+    }
+    words.forEach((w, g) => w[1].forEach((syl, si) => {
+      const chars = [...syl]; if (!TONES.includes(chars[chars.length - 1])) chars.push('ˉ');
+      chars.forEach((sym, ci) => seq.push({ sym, g, si, ci, focus: focus.has(sym), learned: learned.has(sym) }));
+    }));
+    seq.words = words;
+  } else if (L.type === 'punct' || L.type === 'tool') {
+    const chars = [...L.chars]; const n = L.type === 'tool' ? 6 : 20;
+    if (L.type === 'tool') shuffle(chars).forEach(ch => seq.push({ ch }));
+    else { let prev = ''; for (let i = 0; i < n; i++) { prev = weightedPick(chars, weak, prev); seq.push({ ch: prev }); } }
+  } else if (L.type === 'sentence') {
+    const sents = shuffle(SENTENCES).slice(0, 5);
+    sents.forEach((s, g) => [...s].forEach((ch, pos) => { if (PUNCT_IN_SENTENCE.includes(ch)) seq.push({ ch, g, pos }); }));
+    seq.sents = sents;
+  }
+  return seq;
+}
+
+/* ===================== 練習 ===================== */
+function startPractice(id, mode) {
+  const L = LEVEL_BY_ID[id];
+  P = { L, mode, seq: buildSeq(L), i: 0, start: 0, errors: 0, errMap: {}, marks: [], showHint: mode === 1, msg: '', flash: null, composing: false, done: false, timer: null };
+  armHint(); renderPractice();
+}
+function isKeyLevel(L) { return L.type === 'key' || L.type === 'word' || L.type === 'zone'; }
+function armHint() {
+  clearTimeout(P.timer);
+  if (P.mode === 2 && !P.showHint) P.timer = setTimeout(() => { if (P && !P.done) { P.showHint = true; if (!P.composing) renderPractice(); } }, 3000);
+}
+function quitPractice() { if (P) clearTimeout(P.timer); P = null; renderLevels(); }
+
+function keyboardHTML(litSym, symSet, hideLabels) {
+  const lit = litSym ? SYM2KEY[litSym].code : null;
+  const fl = P && P.flash && Date.now() - P.flash.t < 260 ? P.flash : null;
+  const keyEl = (code, en, sym, finger, extra = '') => {
+    let cls = 'key ' + extra;
+    if (code === lit) cls += ' lit'; else if (symSet && !symSet.has(sym)) cls += ' dim';
+    if (fl && fl.code === code) cls += ' ' + fl.cls;
+    const showLabel = !hideLabels || code === lit || (fl && fl.code === code);
+    const label = sym === 'ˉ' ? '一聲' : sym;
+    return `<div class="${cls}" style="--fc:${FINGER_COLOR[finger]}">${showLabel ? `<span class="en">${en === '空白鍵' ? '' : en}</span>${label}` : ''}</div>`;
+  };
+  let h = '<div class="kb">';
+  KB_ROWS.forEach(r => {
+    h += `<div class="kb-r" style="margin-left:calc((var(--k) + var(--g)) * ${r.off})">`;
+    r.keys.forEach((k, i) => { h += keyEl(k[0], k[1], k[2], FINGER_COLS[i]); });
+    h += '</div>';
+  });
+  h += `<div class="kb-r" style="margin-left:calc((var(--k) + var(--g)) * 2.6)">${keyEl('Space', '空白鍵', 'ˉ', 8, 'space')}</div></div>`;
+  h += `<div class="legend">${[[0, '小指'], [1, '無名指'], [2, '中指'], [3, '食指'], [8, '大拇指']].map(([f, n]) => `<span><i style="background:${FINGER_COLOR[f]}"></i>${n}</span>`).join('')}</div>`;
+  return h;
+}
+
+function renderPractice() {
+  if (!P || P.done) return;
+  const L = P.L, cur = P.seq[P.i], hint = P.mode === 1 || P.showHint || cur.learned === false;
+  const n = P.seq.length, okCount = P.i, acc = okCount + P.errors ? Math.round(okCount / (okCount + P.errors) * 100) : 100;
+  let stage = '', hintline = '';
+  if (L.type === 'key') {
+    const from = Math.max(0, P.i - 3), to = Math.min(n, P.i + 6);
+    let strip = '';
+    for (let j = from; j < to; j++) {
+      const s = P.seq[j].sym;
+      if (j === P.i) strip += TONE_NAME[s] ? `<div class="it cur tone">${s === 'ˉ' ? '一' : s}<small>${TONE_NAME[s]}</small></div>` : `<div class="it cur">${s}</div>`;
+      else strip += `<div class="it ${j < P.i ? (P.marks[j] === 'err' ? 'err' : 'ok') : ''}">${s === 'ˉ' ? '一' : s}</div>`;
+    }
+    stage = `<div class="strip">${strip}</div>`;
+  } else if (L.type === 'zone') {
+    const g = cur.g, w = P.seq.words[g];
+    const chars = [...w[0]];
+    stage = `<div class="word">${chars.map((han, si) => {
+      const items = P.seq.map((t, j) => ({ t, j })).filter(x => x.t.g === g && x.t.si === si);
+      return `<div class="ch"><div class="han">${han}</div><div class="zy">${items.map(x => `<span class="${x.t.focus && L.keys !== 'all' ? 'focus ' : ''}${x.j < P.i ? 'done' : x.j === P.i ? 'now' : ''}">${x.t.sym}</span>`).join('')}</div></div>`;
+    }).join('')}</div>
+    <div class="muted small">黃色的是這一區的注音</div>
+    <div class="nextwords">第 ${g + 1} / ${P.seq.words.length} 個詞　接下來：${P.seq.words.slice(g + 1, g + 4).map(x => x[0]).join('、') || '最後一個詞'}</div>`;
+  } else if (L.type === 'sentence') {
+    const g = cur.g, s = P.seq.sents[g];
+    const targetsIdx = {}; P.seq.forEach((t, j) => { if (t.g === g) targetsIdx[t.pos] = j; });
+    stage = `<div class="sentence">${[...s].map((ch, pos) => {
+      if (!(pos in targetsIdx)) return esc(ch);
+      const j = targetsIdx[pos];
+      if (j < P.i) return `<span class="slot done">${ch}</span>`;
+      if (j === P.i) return `<span class="slot now">${hint ? `<span style="opacity:.45">${ch}</span>` : ''}</span>`;
+      return '<span class="slot"></span>';
+    }).join('')}</div><div class="muted">第 ${g + 1} / ${P.seq.sents.length} 句：把框框裡的標點打出來</div>`;
+  } else {
+    stage = `<div class="punct-big">${cur.ch}</div><div style="font-size:22px;font-weight:700">${PUNCT[cur.ch].name}</div>`;
+  }
+  if (isKeyLevel(L)) {
+    if (hint) { const k = SYM2KEY[cur.sym]; hintline = `按 <b>${k.en === '空白鍵' ? '空白鍵' : k.en + ' 鍵'}</b>（${FINGER_NAME[k.finger]}）${cur.learned === false && P.mode > 1 ? '<span class="small">　這個鍵後面才會教，先照著亮的按</span>' : ''}`; }
+    else hintline = P.mode === 2 ? '想不起來？等一下鍵盤就會亮' : '挑戰模式：靠記憶找鍵';
+  } else {
+    const info = PUNCT[cur.ch];
+    if (hint) hintline = `<div class="combo">${info.keys.map(k => `<kbd>${esc(k)}</kbd>`).join('<span>+</span>')}</div>${info.note ? `<div class="small" style="margin-top:6px">${esc(info.note)}</div>` : ''}`;
+    else hintline = P.mode === 2 ? '想不起來？等一下就會出現提示' : '挑戰模式：打錯才會提示';
+  }
+  const sentenceName = L.type === 'sentence' && hint ? `<div class="small muted">${PUNCT[cur.ch].name}</div>` : '';
+  app.innerHTML = `${demoBanner()}<div class="topbar"><button class="btn ghost" onclick="quitPractice()">${ICON.back} 回關卡</button>
+    <span class="title" style="margin-left:6px">${esc(L.title)}</span><span class="chip">${MODE_NAMES[P.mode]}模式</span><span class="spacer"></span>
+    <div class="stats-live"><span>進度 <b>${P.i} / ${n}</b></span><span>正確率 <b>${acc}%</b></span><span>按錯 <b>${P.errors}</b></span></div></div>
+  <div class="wrap practice">
+    <div class="progress" style="margin-bottom:8px"><i style="width:${P.i / n * 100}%"></i></div>
+    <div class="stage">${stage}<div class="hintline">${hintline}</div>${sentenceName}</div>
+    <div class="msg">${P.msg}</div>
+    ${isKeyLevel(L) ? keyboardHTML(hint ? cur.sym : null, (L.type === 'zone' && L.keys !== 'all' && P.mode < 3) ? new Set(zoneKeys(L)) : null, P.mode === 3)
+      : `<div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+        <textarea id="typebox" class="typebox" placeholder="在這裡打" autocomplete="off" spellcheck="false"></textarea>
+        <div class="muted small">先確認右下角輸入法是「中」。打出來的符號下面如果有底線，按 Enter 送出。</div></div>`}
+    ${isKeyLevel(L) && !P.start ? '<p class="muted" style="text-align:center;margin-top:14px">不用切換輸入法，直接按鍵盤就可以。按 Esc 離開。</p>' : ''}
+  </div>`;
+  if (!isKeyLevel(L)) bindTypebox();
+}
+
+function bindTypebox() {
+  const ta = document.getElementById('typebox'); if (!ta) return;
+  ta.focus();
+  ta.addEventListener('compositionstart', () => { P.composing = true; });
+  ta.addEventListener('compositionend', () => { if (!P) return; P.composing = false; setTimeout(() => onTypeInput(ta), 0); });
+  ta.addEventListener('input', e => { if (e.isComposing || (P && P.composing)) return; onTypeInput(ta); });
+  ta.addEventListener('paste', e => e.preventDefault());
+  ta.addEventListener('drop', e => e.preventDefault());
+  ta.addEventListener('keydown', e => { if (e.key === 'Escape') quitPractice(); });
+}
+function onTypeInput(ta) {
+  if (!P || P.done) return;
+  const v = ta.value; if (!v) return; ta.value = '';
+  for (const ch of v) {
+    if (/\s/.test(ch)) continue;
+    if (!P || P.done) break;
+    answer(ch === P.seq[P.i].ch, null, ch);
+  }
+}
+document.addEventListener('click', e => {
+  if (P && !P.done && !isKeyLevel(P.L) && !e.target.closest('button')) { const ta = document.getElementById('typebox'); if (ta) ta.focus(); }
+});
+
+window.addEventListener('keydown', e => {
+  if (!P || P.done || !isKeyLevel(P.L)) return;
+  if (e.key === 'Escape') { quitPractice(); return; }
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const sym = CODE2SYM[e.code];
+  if (!sym) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  answer(sym === P.seq[P.i].sym, e.code, sym);
+});
+
+function answer(ok, code, got) {
+  if (!P.start) P.start = performance.now();
+  const cur = P.seq[P.i];
+  if (ok) {
+    if (!P.marks[P.i]) P.marks[P.i] = 'ok';
+    P.flash = code ? { code, cls: 'good', t: Date.now() } : null;
+    P.i++; P.msg = ''; P.showHint = P.mode === 1;
+    if (P.i >= P.seq.length) { finishPractice(); return; }
+    armHint();
+  } else {
+    P.errors++;
+    const target = cur.sym || cur.ch;
+    P.errMap[target] = (P.errMap[target] || 0) + 1;
+    P.marks[P.i] = 'err';
+    P.flash = code ? { code, cls: 'bad', t: Date.now() } : null;
+    P.showHint = true; clearTimeout(P.timer);
+    if (cur.sym) P.msg = `你按的是「${esc(symLabel(got))}」，要找「${esc(symLabel(cur.sym))}」`;
+    else {
+      P.msg = `打出了「${esc(got)}」，要打「${cur.ch}」`;
+      if (HALF[got]) P.msg += '<br><span class="small">這是半形（英文）符號：請確認輸入法是「中」，再用 Ctrl 快捷鍵</span>';
+      else if (/[ㄅ-ㄩ一-鿿]/.test(got)) P.msg += '<br><span class="small">打出的是字：標點要按住 Ctrl 再按符號鍵</span>';
+      else if (got === '【' || got === '】') P.msg += '<br><span class="small">出現【】的話，按完先別送出，按 ↓ 改選「」</span>';
+    }
+  }
+  renderPractice();
+  if (P && P.flash) setTimeout(() => { if (P && !P.done && P.flash && Date.now() - P.flash.t >= 250) { P.flash = null; if (!P.composing) renderPractice(); } }, 270);
+}
+
+async function finishPractice() {
+  clearTimeout(P.timer); P.done = true;
+  const L = P.L, n = P.seq.length;
+  const secs = Math.max(1, (performance.now() - P.start) / 1000);
+  const acc = Math.round(n / (n + P.errors) * 100);
+  const kpm = Math.round(n / secs * 60);
+  const weakArr = Object.entries(P.errMap).sort((a, b) => b[1] - a[1]);
+  const attempt = { level: L.id, levelName: L.title, mode: P.mode, n, errors: P.errors, secs: Math.round(secs), kpm, acc, weak: weakArr.map(([s, c]) => `${s}×${c}`).join('、') };
+  const st = S.stu, before = ((st.progress[L.id] || {}).stars || 0);
+  const passed = acc >= st.settings.passAcc;
+  st.progress = applyAttempt(st.progress, attempt, st.settings.passAcc); SS.set('zy_stu', st);
+  const unlockedNext = passed && P.mode === 2 && before < 2 && LEVELS.indexOf(L) < LEVELS.length - 1;
+  const mode = P.mode;
+  const isKey = isKeyLevel(L);
+  app.innerHTML = `${demoBanner()}<div class="wrap"><div class="card result">
+    <span class="chip ${passed ? '' : 'amber'}">${passed ? '過關！' : `再加油，正確率要 ${st.settings.passAcc}%`}</span>
+    <h1 style="margin-top:12px">${esc(L.title)} · ${MODE_NAMES[mode]}</h1>
+    ${unlockedNext ? `<p style="color:var(--accent);font-weight:700">打開下一關：${esc(LEVELS[LEVELS.indexOf(L) + 1].title)}</p>` : ''}
+    <div class="bigstats">
+      <div class="card"><span class="muted">正確率</span><b>${acc}%</b></div>
+      <div class="card"><span class="muted">${isKey ? '速度（鍵/分）' : '用時'}</span><b>${isKey ? kpm : fmtSecs(secs)}</b></div>
+      <div class="card"><span class="muted">按錯</span><b>${P.errors}</b></div>
+    </div>
+    ${weakArr.length ? `<p>要多練：${weakArr.slice(0, 5).map(([s, c]) => `<span class="chip red">${esc(symLabel(s))} ×${c}</span>`).join(' ')}</p>` : '<p style="color:var(--accent)">全部一次就對，太厲害了！</p>'}
+    <p class="muted small" id="saveStatus">成績上傳中…</p>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button class="btn" onclick="renderLevels()">回關卡</button>
+      <button class="btn ${passed ? '' : 'primary'}" onclick="startPractice('${L.id}',${mode})">再練一次</button>
+      ${passed && mode < 3 ? `<button class="btn primary" onclick="startPractice('${L.id}',${mode + 1})">下一個模式：${MODE_NAMES[mode + 1]}</button>` : ''}
+      ${passed && mode === 3 && LEVELS.indexOf(L) < LEVELS.length - 1 ? `<button class="btn primary" onclick="startPractice('${LEVELS[LEVELS.indexOf(L) + 1].id}',1)">下一關 →</button>` : ''}
+    </div></div></div>`;
+  const status = () => document.getElementById('saveStatus');
+  try {
+    const r = await api('submit', { token: st.token, attempt });
+    st.progress = r.progress; SS.set('zy_stu', st);
+    if (status()) status().textContent = '✓ 成績已存好，老師看得到';
+  } catch (e) {
+    const list = pendingList(); list.push({ key: Date.now() + Math.random(), id: st.student.id, attempt }); LS.set('zy_pending', list);
+    if (status()) status().innerHTML = e.code === 'auth' ? '<span style="color:var(--amber)">登入過期了：成績先暫存在這台電腦，按「換人」重新登入後會自動補傳</span>' : '<span style="color:var(--amber)">網路不穩：成績先暫存在這台電腦，下次登入會自動補傳</span>';
+  }
+}
+function fmtSecs(s) { s = Math.round(s); return s >= 60 ? `${Math.floor(s / 60)}分${s % 60}秒` : `${s}秒`; }
+
+
+/* ===================== 勵志短句 ===================== */
+/* 古文名句為公有領域，其餘為本系統自行撰寫 */
+const MOTTOS = [
+  '加油！', '熟能生巧。', '堅持下去。', '我做得到！', '有志者事竟成。', '慢慢來，比較快。', '謝謝你的幫忙。', '每天進步一點點。',
+  '失敗為成功之母。', '今天也要好好努力。', '敏而好學，不恥下問。', '己所不欲，勿施於人。', '一分耕耘，一分收穫。', '千里之行，始於足下。',
+  '三人行，必有我師焉。', '冰凍三尺，非一日之寒。', '欲窮千里目，更上一層樓。', '學而時習之，不亦說乎？', '今天的努力，是明天的底氣。',
+  '少壯不努力，老大徒傷悲。', '天下無難事，只怕有心人。', '學如逆水行舟，不進則退。', '願意問問題的人，學得最快。', '相信自己，你比想像中更勇敢。',
+  '學而不思則罔，思而不學則殆。', '錯誤不可怕，可怕的是不肯修正。', '跌倒了不要緊，重要的是再站起來。', '不要和別人比，要和昨天的自己比。',
+  '遇到困難時，先深呼吸，再想辦法。', '書山有路勤為徑，學海無涯苦作舟。', '寶劍鋒從磨礪出，梅花香自苦寒來。', '黑髮不知勤學早，白首方悔讀書遲。',
+  '知之為知之，不知為不知，是知也。', '業精於勤，荒於嬉；行成於思，毀於隨。', '把一件小事做好，就是了不起的開始。', '夢想要靠行動，才會慢慢變成真的。',
+  '只要方向是對的，走得慢一點也沒有關係。', '別人的掌聲很短暫，自己的努力才會留下來。', '時間對每個人都公平，差別在於你怎麼使用它。',
+  '勇敢不是不害怕，而是害怕的時候仍然願意往前走。', '讀書不只是為了考試，更是為了看見更大的世界。', '好的習慣像存錢，每天存一點，將來就會很富有。',
+  '會考不是終點，而是你認識自己能力的一次機會。', '練習打字和練習寫作一樣，都需要耐心和持續的努力。', '當你想放棄的時候，想一想自己當初為什麼開始。',
+];
+const SENT_LEVELS = (() => {
+  const sorted = MOTTOS.slice().sort((a, b) => [...a].length - [...b].length);
+  const n = 5, size = Math.ceil(sorted.length / n), out = [];
+  for (let i = 0; i < n; i++) {
+    const list = sorted.slice(i * size, (i + 1) * size); if (!list.length) break;
+    const lo = [...list[0]].length, hi = [...list[list.length - 1]].length;
+    out.push({ id: 's' + (i + 1), title: `短句 ${i + 1}`, range: `${lo}～${hi} 字`, list });
+  }
+  return out;
+})();
+function sentenceCards() {
+  const pr = S.stu.progress;
+  return SENT_LEVELS.map(L => {
+    const e = pr[L.id] || {};
+    return `<div class="card level">
+      <div class="row"><span class="lv-no">${esc(L.title)}</span><span class="chip gray">${L.range}・${L.list.length} 句</span></div>
+      <div class="kai" style="font-size:22px">${esc(L.list[0])}</div>
+      <div class="muted small">${e.plays ? `最快 ${e.bestKpm} 字/分 · 最佳正確率 ${e.bestAcc}% · 練過 ${e.plays} 次` : '還沒練習'}</div>
+      <div class="lv-actions"><button class="btn primary" onclick="startSentences('${L.id}')">開始打字</button></div></div>`;
+  }).join('');
+}
+async function startSentences(id) {
+  const L = SENT_LEVELS.find(x => x.id === id); if (!L) return;
+  app.innerHTML = '<div class="wrap">準備中…</div>';
+  await ensureFonts();
+  const lines = articleLines(L.list.join('\n')).map(l => ({ ...l, para: false }));
+  P = null;
+  A = { art: { id: L.id, title: `${L.title}（${L.range}）`, sentence: true }, total: lines.length, start: 0, lines, typed: lines.map(() => []), cur: 0, t0: 0, composing: false, done: false };
+  renderArticle();
+}
+
+/* ===================== 開放單元（老師可依學生調整） ===================== */
+const SECTIONS = [['zy', '注音分區'], ['pu', '標點符號'], ['se', '勵志短句'], ['ar', '文章打字']];
+const ALL_SECS = SECTIONS.map(s => s[0]);
+const stuSecs = st => (st && Array.isArray(st.sections) && st.sections.length) ? st.sections : ALL_SECS;
+
+/* 內建文章：經典散文為公有領域；示範文為本系統自行撰寫，非考生樣卷 */
+const ARTICLES = [
+ {
+  "id": "a1",
+  "tag": "經典散文",
+  "title": "差不多先生傳",
+  "author": "胡適（1924）",
+  "text": "你知道中國最有名的人是誰？\n提起此人，人人皆曉，處處聞名。他姓差，名不多，是各省各縣各村人氏。你一定見過他，一定聽過別人談起他。差不多先生的名字天天掛在大家的口頭，因為他是中國全國人的代表。\n差不多先生的相貌和你和我都差不多。他有一雙眼睛，但看的不很清楚；有兩隻耳朵，但聽的不很分明；有鼻子和嘴，但他對於氣味和口味都不很講究。他的腦子也不小，但他的記性卻不很精明，他的思想也不很細密。\n他常常說：「凡事只要差不多，就好了。何必太精明呢？」\n他小的時候，他媽叫他去買紅糖，他買了白糖回來。他媽罵他，他搖搖頭說：「紅糖白糖不是差不多嗎？」\n他在學堂的時候，先生問他：「直隸省的西邊是哪一省？」他說是陝西。先生說：「錯了。是山西，不是陝西。」他說：「陝西同山西，不是差不多嗎？」\n後來他在一個錢舖裡做伙計；他也會寫，也會算，只是總不會精細。十字常常寫成千字，千字常常寫成十字。掌櫃的生氣了，常常罵他。他只是笑嘻嘻地賠小心道：「千字比十字只多一小撇，不是差不多嗎？」\n有一天，他為了一件要緊的事，要搭火車到上海去。他從從容容地走到火車站，遲了兩分鐘，火車已開走了。他白瞪著眼，望著遠遠的火車上的煤煙，搖搖頭道：「只好明天再走了，今天走同明天走，也還差不多。可是火車公司未免太認真了。八點三十分開，同八點三十二分開，不是差不多嗎？」他一面說，一面慢慢地走回家，心裡總不明白為什麼火車不肯等他兩分鐘。\n有一天，他忽然得了急病，趕快叫家人去請東街的汪醫生。那家人急急忙忙地跑去，一時尋不著東街的汪大夫，卻把西街的牛醫王大夫請來了。差不多先生病在床上，知道尋錯了人；但病急了，身上的痛苦，心裡焦急，等不得了，心裡想道：「好在王大夫同汪大夫也差不多，讓他試試看罷。」於是這位牛醫王大夫走近床前，用醫牛的法子給差不多先生治病。不上一點鐘，差不多先生就一命嗚呼了。\n差不多先生差不多要死的時候，一口氣斷斷續續地說道：「活人同死人也差……差……差……不多，……凡事只要……差……差……不多……就……好了，……何……必……太……太認真呢？」他說完了這句格言，就絕了氣。\n他死後，大家都稱讚差不多先生樣樣事情看得破，想得通；大家都說他一生不肯認真，不肯算帳，不肯計較，真是一位有德行的人。於是大家給他取個死後的法號，叫他做圓通大師。\n他的名譽越傳越遠，越久越大。無數無數的人都學他的榜樣。於是人人都成了一個差不多先生。──然而中國從此就成為一個懶人國了。"
+ },
+ {
+  "id": "a2",
+  "tag": "經典散文",
+  "title": "落花生",
+  "author": "許地山（1922，原版用字）",
+  "text": "我們屋後有半畝隙地。母親說：「讓它荒蕪著怪可惜，既然你們那麼愛吃花生，就闢來做花生園罷。」我們幾姊弟和幾個小丫頭都很喜歡——買種的買種，動土的動土，灌園的灌園；過不了幾個月，居然收穫了！\n媽媽說：「今晚我們可以做一個收穫節，也請你們爹爹來嚐嚐我們底新花生，如何？」我們都答應了。母親把花生做成好幾樣的食品，還吩咐這節期要在園裡底茅亭舉行。\n那晚上底天色不大好，可是爹爹也來到，實在很難得！爹爹說：「你們愛吃花生麼？」\n我們都爭著答應：「愛！」\n「誰能把花生底好處說出來？」\n姊姊說：「花生底氣味很美。」\n哥哥說：「花生可以制油。」\n我說：「無論何等人都可以用賤價買它來吃；都喜歡吃它。這就是它的好處。」\n爹爹說：「花生底用處固然很多；但有一樣是很可貴的。這小小的豆不像那好看的蘋果、桃子、石榴，把它們底果實懸在枝上，鮮紅嫩綠的顏色，令人一望而發生羨慕的心。它只把果子埋在地底，等到成熟，才容人把它挖出來。你們偶然看見一棵花生瑟縮地長在地上，不能立刻辨出它有沒有果實，非得等到你接觸它才能知道。」\n我們都說：「是的。」母親也點點頭。爹爹接下去說：「所以你們要像花生，因為它是有用的，不是偉大、好看的東西。」我說：「那麼，人要做有用的人，不要做偉大、體面的人了。」爹爹說：「這是我對於你們的希望。」\n我們談到夜闌才散，所有花生食品雖然沒有了，然而父親底話現在還印在我心版上。"
+ },
+ {
+  "id": "a3",
+  "tag": "經典散文",
+  "title": "匆匆",
+  "author": "朱自清（1922）",
+  "text": "燕子去了，有再來的時候；楊柳枯了，有再青的時候；桃花謝了，有再開的時候。但是，聰明的，你告訴我，我們的日子為什麼一去不復返呢？——是有人偷了他們罷：那是誰？又藏在何處呢？是他們自己逃走了罷：現在又到了哪裡呢？\n我不知道他們給了我多少日子；但我的手確乎是漸漸空虛了。在默默裡算著，八千多日子已經從我手中溜去；像針尖上一滴水滴在大海里，我的日子滴在時間的流裡，沒有聲音，也沒有影子。我不禁頭涔涔而淚潸潸了。\n去的儘管去了，來的儘管來著，去來的中間，又怎樣的匆匆呢？早上我起來的時候，小屋裡射進兩三方斜斜的太陽。太陽他有腳啊，輕輕悄悄地挪移了；我也茫茫然跟著旋轉。於是——洗手的時候，日子從水盆裡過去；吃飯的時候，日子從飯碗裡過去；默默時，便從凝然的雙眼前過去。我覺察他去的匆匆了，伸出手遮挽時，他又從遮挽著的手邊過去，天黑時，我躺在床上，他便伶伶俐俐地從我身邊跨過，從我腳邊飛去了。等我睜開眼和太陽再見，這算又溜走了一日。我掩著面嘆息。但是新來的日子的影兒又開始在嘆息裡閃過了。\n在逃去如飛的日子裡，在千門萬戶的世界裡的我能做些什麼呢？只有徘徊罷了，只有匆匆罷了；在八千多日的匆匆裡，除徘徊外，又剩些什麼呢？過去的日子如輕煙，被微風吹散了，如薄霧，被初陽蒸融了；我留著些什麼痕跡呢？我何曾留著像遊絲樣的痕跡呢？我赤裸裸來到這世界，轉眼間也將赤裸裸的回去罷？但不能平的，為什麼偏要白白走這一遭啊？\n你聰明的，告訴我，我們的日子為什麼一去不復返呢？"
+ },
+ {
+  "id": "a4",
+  "tag": "經典散文",
+  "title": "愛蓮說",
+  "author": "周敦頤（宋）",
+  "text": "水陸草木之花，可愛者甚蕃。晉陶淵明獨愛菊；自李唐來，世人甚愛牡丹；予獨愛蓮之出淤泥而不染，濯清漣而不妖，中通外直，不蔓不枝，香遠益清，亭亭淨植，可遠觀而不可褻玩焉。\n予謂菊，花之隱逸者也；牡丹，花之富貴者也；蓮，花之君子者也。噫！菊之愛，陶後鮮有聞；蓮之愛，同予者何人？牡丹之愛，宜乎眾矣！"
+ },
+ {
+  "id": "a5",
+  "tag": "會考題目示範文",
+  "title": "舊雨傘的第二次生命",
+  "author": "115 年題目「賦予事物新面貌」",
+  "text": "家裡玄關的傘桶裡，一直插著一把骨架斷了兩根的格子傘。那是阿嬤以前接我放學時撐的傘，風一大，它就整個翻過去，像一朵開錯季節的花。媽媽好幾次想把它丟掉，我都說再等等，可是我也說不出要等什麼。\n上學期家政課，老師要我們把一件舊物改造成新的用品。我回家翻出那把傘，拆下斷掉的傘骨，把傘布洗乾淨、攤平，照著網路上的版型裁成兩片，再一針一線縫成購物袋。傘布本來就防水，提把則是用原本的木頭傘柄鋸成兩段做的，握起來有一點粗，卻很踏實。\n第一次提著它去市場，剛好下起午後雷陣雨。袋子裡的青菜一點也沒濕，我站在騎樓下，忽然想起阿嬤總是把傘往我這邊傾，自己半邊肩膀淋得濕透的樣子。原來這把傘只是換了一個形狀，還在替我擋雨。\n我發現，賦予一件東西新面貌，不只是讓它重新有用，更是讓藏在裡面的記憶繼續活著。舊物會壞，但只要願意多花一點心思，它就能用另一種方式陪著我們。現在每次提起那個格子袋，我都覺得阿嬤還走在我身邊。"
+ },
+ {
+  "id": "a6",
+  "tag": "會考題目示範文",
+  "title": "走出滾輪",
+  "author": "114 年題目「倉鼠圖與六個詞語」",
+  "text": "圖中的兩隻倉鼠，一隻在滾輪上拚命奔跑，另一隻站在打開的籠門口，望著外面。籠子裡有吃有喝，看起來什麼都不缺；可是那扇門開著，就代表牠們都有「選擇」。\n我曾經就是那隻在滾輪上的倉鼠。國一時，我每天放學就去補習，回家寫評量寫到半夜，分數一次比一次好，心裡卻越來越空。我以為只要一直跑，總會到達某個地方，後來才發現，滾輪轉得再快，我也還在原地。\n改變是從一場籃球隊的招生說明開始的。我猶豫了很久，怕練球會拖累成績，也怕自己根本打不好。最後我還是報了名。第一次練習，我連運球都會掉球，可是那天流的汗，卻讓我覺得自己真正活著。為了兼顧課業，我學會安排時間，把零碎的空檔拿來背單字，成績反而沒有退步。\n選擇並不是丟掉安全的籠子，而是明白門一直開著，然後勇敢決定自己要往哪裡走。外面或許有風險，但只有自己選的路，跑起來才有方向。"
+ },
+ {
+  "id": "a7",
+  "tag": "會考題目示範文",
+  "title": "當外婆搬來我家",
+  "author": "108 年題目「青銀共居」",
+  "text": "最近讀到「青銀共居」的新聞：年輕人用較低的房租住進長輩家，條件是每週陪長輩吃飯、聊天。有人覺得這是一舉兩得，也有人擔心彼此生活習慣不同，反而容易起衝突。\n我們家其實有類似的經驗。外婆搬來和我們同住後，起初大家都不太習慣：她天還沒亮就起床煮稀飯，電視總是開得很大聲，看到我滑手機也會念個不停。我一度覺得家裡變得好擠。\n後來有一次我數學考得很差，躲在房間不想說話。外婆沒有問分數，只端來一碗熱騰騰的地瓜湯，說她年輕時也常常考不好，但人生不是只看一張考卷。那天我才發現，長輩的經驗也可以是一種溫柔的力量。從那以後，我教她用視訊打給住在南部的舅舅，她教我醃梅子，我們開始互相學習。\n我認為青銀共居值得推廣，但要先建立清楚的約定，例如作息時間、家事分工，並且彼此尊重。只要願意多一點耐心，年輕人得到的不只是便宜的房租，長輩得到的也不只是陪伴，而是兩個世代真正的交流。"
+ }
+];
+
+/* ===================== 文章打字 ===================== */
+const ZY_FONT_CSS = 'https://cdn.jsdelivr.net/npm/@fontsource/bpmf-zihi-kai-std@5.3.2/index.css';
+const KAI_FONT_CSS = 'https://cdn.jsdelivr.net/npm/@fontsource/lxgw-wenkai-tc@5.3.2/index.css';
+const LINE_LEN = 15;
+const NO_LINE_START = '，。、？！：；」』）》〉…—─';
+let A = null;          // 文章練習狀態
+let zyReady = null;
+const zyOn = () => LS.get('zy_zhuyin', true);
+function ensureFonts() {
+  if (zyReady) return zyReady;
+  zyReady = new Promise(res => {
+    [ZY_FONT_CSS, KAI_FONT_CSS].forEach(href => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); });
+    const s = document.createElement('script'); s.src = 'poyin.js'; s.onload = res; s.onerror = res; document.head.appendChild(s);
+    setTimeout(res, 4000);
+  });
+  return zyReady;
+}
+/* 依前後文替多音字加上 IVS 異體選擇符，注音字型就會顯示正確讀音（規則來自 bpmfvs） */
+function addIVS(chars) {
+  const P = window.POYIN || {}, out = chars.slice();
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i], v = P[c]; if (!v) continue;
+    outer: for (let j = 0; j < v.length; j++) {
+      if (!v[j]) continue;
+      for (const p of v[j].split('/')) {
+        const pos = p.indexOf('*'); if (pos < 0) continue;
+        const st = i - pos, len = [...p].length; if (st < 0 || st + len > chars.length) continue;
+        if (chars.slice(st, st + len).join('') === p.replace(/\*/g, c)) { if (j > 0) out[i] = c + String.fromCodePoint(0xE01E0 + j); break outer; }
+      }
+    }
+  }
+  return out;
+}
+/* 把文章切成一排一排：每排 LINE_LEN 字，標點不放在行首 */
+function articleLines(text) {
+  const lines = [];
+  text.split(/\n+/).map(p => p.trim()).filter(Boolean).forEach(para => {
+    const chars = [...para.replace(/\s/g, '')], disp = addIVS(chars);
+    let i = 0, first = true;
+    while (i < chars.length) {
+      let end = Math.min(chars.length, i + LINE_LEN);
+      while (end < chars.length && end - i < LINE_LEN + 3 && NO_LINE_START.includes(chars[end])) end++;
+      lines.push({ chars: chars.slice(i, end), disp: disp.slice(i, end), para: first });
+      i = end; first = false;
+    }
+  });
+  return lines;
+}
+/* 內建文章可被老師修改或隱藏（同 id 的覆寫），老師也可新增文章 */
+function mergeArticles(list) {
+  const by = Object.fromEntries((list || []).map(a => [a.id, a]));
+  const built = ARTICLES.map(a => by[a.id] ? { ...a, title: by[a.id].title, text: by[a.id].text, visible: by[a.id].visible !== false, edited: true } : { ...a, visible: true });
+  const custom = (list || []).filter(a => !/^a\d+$/.test(a.id)).map(a => ({ ...a, tag: '老師提供', author: '', visible: a.visible !== false }));
+  return [...built, ...custom];
+}
+function allArticles() { return mergeArticles(S.stu && S.stu.articles).filter(a => a.visible); }
+const isArticleLevel = id => /^[acs]/.test(String(id));
+function articleCards() {
+  const pr = S.stu.progress, art = pr._art || {};
+  return allArticles().map(a => {
+    const total = articleLines(a.text).length, at = art[a.id] || 0, e = pr[a.id] || {};
+    const chipCls = a.tag === '經典散文' ? '' : a.tag === '老師提供' ? 'amber' : 'gray';
+    return `<div class="card level">
+      <div class="row"><span class="chip ${chipCls}">${esc(a.tag)}</span><span class="muted small">${[...a.text.replace(/\s/g, '')].length} 字 · ${total} 排</span></div>
+      <h3>${esc(a.title)}</h3><div class="muted small">${esc(a.author || '')}</div>
+      <div class="row small"><div class="progress" style="width:120px"><i style="width:${Math.min(100, at / total * 100)}%"></i></div><span class="muted">${at >= total ? '已經打完一遍' : at ? `打到第 ${at} / ${total} 排` : '還沒開始'}</span></div>
+      <div class="muted small">${e.plays ? `最快 ${e.bestKpm} 字/分 · 最佳正確率 ${e.bestAcc}%` : '　'}</div>
+      <div class="lv-actions"><button class="btn primary" onclick="articleSetup('${esc(a.id)}')">開始打字</button></div></div>`;
+  }).join('');
+}
+function articleSetup(id) {
+  const a = allArticles().find(x => x.id === id); if (!a) return;
+  const total = articleLines(a.text).length, at = ((S.stu.progress._art || {})[id]) || 0;
+  const resume = at > 0 && at < total;
+  showModal(`<h2>${esc(a.title)}</h2><p class="muted">全文 ${total} 排，每排 ${LINE_LEN} 字左右。一排打完會自動跳到下一排。</p>
+    <div class="field"><label>從哪裡開始</label><select class="input" id="asStart">
+      ${resume ? `<option value="${at}">接續上次：第 ${at + 1} 排</option>` : ''}<option value="0">從頭開始</option></select></div>
+    <div class="field"><label>這次打幾排</label><select class="input" id="asCount">
+      <option value="3">3 排（約 45 字）</option><option value="5" selected>5 排（約 75 字）</option><option value="10">10 排（約 150 字）</option><option value="9999">打到最後</option></select></div>
+    <div class="field"><label style="display:flex;gap:10px;align-items:center;color:var(--text)"><input type="checkbox" id="asZy" ${zyOn() ? 'checked' : ''} style="width:22px;height:22px"> 顯示注音（打字時也可以隨時切換）</label></div>
+    <button class="btn primary" style="width:100%;padding:14px" onclick="startArticle('${esc(id)}')">開始</button>`);
+}
+async function startArticle(id) {
+  const start = Number(document.getElementById('asStart').value), count = Number(document.getElementById('asCount').value);
+  LS.set('zy_zhuyin', document.getElementById('asZy').checked);
+  closeModal();
+  app.innerHTML = '<div class="wrap">準備文章中…</div>';
+  await ensureFonts();
+  const a = allArticles().find(x => x.id === id), lines = articleLines(a.text);
+  const sl = lines.slice(start, start + count);
+  P = null;
+  A = { art: a, total: lines.length, start, lines: sl, typed: sl.map(() => []), cur: 0, t0: 0, composing: false, done: false };
+  renderArticle();
+}
+function toggleZhuyin() { LS.set('zy_zhuyin', !zyOn()); renderArticle(); }
+function articleStats() {
+  let ok = 0, bad = 0, miss = 0;
+  A.lines.forEach((l, i) => {
+    const t = A.typed[i];
+    t.forEach((ch, k) => { if (k < l.chars.length && ch === l.chars[k]) ok++; else bad++; });
+    if (i < A.cur) miss += Math.max(0, l.chars.length - t.length);
+  });
+  const secs = A.t0 ? Math.max(1, (performance.now() - A.t0) / 1000) : 0;
+  const total = ok + bad + miss;
+  return { ok, bad, miss, secs, acc: total ? Math.round(ok / total * 100) : 100, spd: secs ? Math.round(ok / secs * 60) : 0 };
+}
+function renderArticle() {
+  if (!A || A.done) return;
+  const zy = zyOn(), st = articleStats();
+  const doneChars = A.typed.reduce((s, t) => s + t.length, 0), allChars = A.lines.reduce((s, l) => s + l.chars.length, 0);
+  let h = '';
+  A.lines.forEach((l, i) => {
+    const t = A.typed[i], cls = i === A.cur ? 'cur' : i < A.cur ? 'done' : '';
+    const src = l.chars.map((c, k) => {
+      let c2 = '';
+      if (k < t.length) c2 = t[k] === c ? '' : 'err';
+      else if (i === A.cur && k === t.length) c2 = 'next';
+      return `<span class="c ${c2}">${esc(zy ? l.disp[k] : c)}</span>`;
+    }).join('');
+    const typ = t.map((ch, k) => `<span class="c ${ch === l.chars[k] ? 'ok' : 'bad'}">${esc(ch)}</span>`).join('');
+    h += `<div class="aline ${cls} ${l.para ? 'para' : ''}" id="al${i}"><div class="src">${src}</div>
+      <div class="typ">${typ}${i === A.cur ? `<input id="ain" class="ain" autocomplete="off" spellcheck="false" style="min-width:calc(var(--cw) * ${Math.max(2, l.chars.length - t.length)})">` : ''}</div></div>`;
+  });
+  app.innerHTML = `${demoBanner()}<div class="topbar"><button class="btn ghost" onclick="quitArticle()">${ICON.back} 回列表</button>
+    <span class="title" style="margin-left:6px">${esc(A.art.title)}</span>${A.art.sentence ? '' : `<span class="muted small">第 ${A.start + 1}～${A.start + A.lines.length} 排</span>`}<span class="spacer"></span>
+    <button class="btn sm ${zy ? 'primary' : ''}" onclick="toggleZhuyin()">注音 ${zy ? '開' : '關'}</button>
+    <div class="stats-live"><span>字數 <b>${doneChars} / ${allChars}</b></span><span>正確率 <b>${st.acc}%</b></span><span>速度 <b>${st.spd}</b> 字/分</span></div>
+    <button class="btn sm" onclick="finishArticle()">結束</button></div>
+  <div class="wrap"><div class="artbox ${zy ? 'zy' : ''}">${h}</div>
+  <p class="muted small" style="text-align:center">用注音輸入法照著上面那排打。打錯可以按 Backspace 刪掉；一排打完會自動換排。${A.t0 ? '' : '開始打第一個字才會計時。'}</p></div>`;
+  const inp = document.getElementById('ain');
+  if (inp) {
+    inp.focus();
+    inp.addEventListener('compositionstart', () => { A.composing = true; });
+    inp.addEventListener('compositionend', () => { if (!A) return; A.composing = false; setTimeout(() => articleCommit(inp), 0); });
+    inp.addEventListener('input', e => { if (e.isComposing || (A && A.composing)) return; articleCommit(inp); });
+    inp.addEventListener('keydown', articleKey);
+    inp.addEventListener('paste', e => e.preventDefault());
+    inp.addEventListener('drop', e => e.preventDefault());
+    const row = document.getElementById('al' + A.cur);
+    if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+}
+document.addEventListener('click', e => { if (A && !A.done && !e.target.closest('button,input,select,.modal')) { const i = document.getElementById('ain'); if (i) i.focus(); } });
+function articleCommit(inp) {
+  if (!A || A.done) return;
+  const v = inp.value; if (!v) return; inp.value = '';
+  if (!A.t0) A.t0 = performance.now();
+  for (const ch of v) {
+    if (/\s/.test(ch)) continue;
+    A.typed[A.cur].push(ch);
+    if (A.typed[A.cur].length >= A.lines[A.cur].chars.length) {
+      if (A.cur < A.lines.length - 1) A.cur++;
+      else { finishArticle(); return; }
+    }
+  }
+  renderArticle();
+}
+function articleKey(e) {
+  if (e.isComposing || e.keyCode === 229 || A.composing) return;
+  const inp = e.target;
+  if (e.key === 'Backspace' && !inp.value) {
+    e.preventDefault();
+    if (A.typed[A.cur].length) A.typed[A.cur].pop();
+    else if (A.cur > 0) { A.cur--; A.typed[A.cur].pop(); }
+    renderArticle();
+  } else if (e.key === 'Enter' && !inp.value && A.typed[A.cur].length && A.cur < A.lines.length - 1) {
+    e.preventDefault(); A.cur++; renderArticle();
+  } else if (e.key === 'Escape') quitArticle();
+}
+function quitArticle() {
+  if (A && A.t0 && !A.done && !confirmLeave()) return;
+  A = null; renderLevels();
+}
+function confirmLeave() { try { return confirm('還沒打完，要離開嗎？這次不會記錄成績。'); } catch (e) { return true; } }
+async function finishArticle() {
+  if (!A || A.done) return;
+  if (!A.t0) { quitArticle(); return; }
+  const st = articleStats(); A.done = true;
+  const reached = A.typed[A.cur].length >= A.lines[A.cur].chars.length ? A.cur + 1 : A.cur;
+  const wrong = {};
+  A.lines.forEach((l, i) => A.typed[i].forEach((ch, k) => { if (k < l.chars.length && ch !== l.chars[k]) wrong[l.chars[k]] = (wrong[l.chars[k]] || 0) + 1; }));
+  const wArr = Object.entries(wrong).sort((a, b) => b[1] - a[1]);
+  const attempt = { level: A.art.id, levelName: '文章：' + A.art.title, mode: 1, n: st.ok + st.bad + st.miss, errors: st.bad + st.miss, secs: Math.round(st.secs), kpm: st.spd, acc: st.acc, weak: wArr.slice(0, 10).map(([c, n]) => `${c}×${n}`).join('、'), endLine: A.start + reached };
+  const s = S.stu;
+  s.progress = applyAttempt(s.progress, attempt, s.settings.passAcc); SS.set('zy_stu', s);
+  const a = A.art, more = !a.sentence && A.start + reached < A.total;
+  const nextSent = a.sentence ? SENT_LEVELS[SENT_LEVELS.findIndex(x => x.id === a.id) + 1] : null;
+  app.innerHTML = `${demoBanner()}<div class="wrap"><div class="card result">
+    <span class="chip">${esc(a.title)}</span>
+    <h1 style="margin-top:12px">${a.sentence ? (reached >= A.lines.length ? '全部打完了！' : `打完 ${reached} 排`) : `打完了 ${reached} 排`}</h1>
+    <div class="bigstats">
+      <div class="card"><span class="muted">速度（字/分）</span><b>${st.spd}</b></div>
+      <div class="card"><span class="muted">正確率</span><b>${st.acc}%</b></div>
+      <div class="card"><span class="muted">用時</span><b>${fmtSecs(st.secs)}</b></div>
+    </div>
+    <p class="muted">打對 ${st.ok} 字，打錯 ${st.bad} 字${st.miss ? `，漏打 ${st.miss} 字` : ''}</p>
+    ${wArr.length ? `<p>打錯的字：${wArr.slice(0, 10).map(([c, n]) => `<span class="chip red">${esc(c)}${n > 1 ? ' ×' + n : ''}</span>`).join(' ')}</p>` : '<p style="color:var(--accent)">全部打對！</p>'}
+    <p class="muted small" id="saveStatus">成績上傳中…</p>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button class="btn" onclick="A=null;renderLevels()">回列表</button>
+      ${more ? `<button class="btn primary" onclick="articleSetup('${esc(a.id)}')">繼續打下去</button>` : ''}
+      ${a.sentence ? `<button class="btn ${nextSent ? '' : 'primary'}" onclick="startSentences('${a.id}')">再打一次</button>` : ''}
+      ${nextSent ? `<button class="btn primary" onclick="startSentences('${nextSent.id}')">下一組：${esc(nextSent.title)}</button>` : ''}
+    </div></div></div>`;
+  const status = () => document.getElementById('saveStatus');
+  try {
+    const r = await api('submit', { token: s.token, attempt });
+    s.progress = r.progress; SS.set('zy_stu', s);
+    if (status()) status().textContent = '✓ 成績已存好，老師看得到';
+  } catch (e) {
+    const list = pendingList(); list.push({ key: Date.now() + Math.random(), id: s.student.id, attempt }); LS.set('zy_pending', list);
+    if (status()) status().innerHTML = '<span style="color:var(--amber)">成績先暫存在這台電腦，下次登入會自動補傳</span>';
+  }
+}
+
+/* ---------- 老師：文章管理 ---------- */
+function teacherArticles() {
+  const list = mergeArticles(S.t.articles);
+  return `<h1>文章</h1>
+  <p class="muted">內建文章（經典散文和依會考題目寫的示範文）可以直接修改或隱藏，改壞了可以按「還原」。也可以新增自己的文章，例如自行輸入的會考六級分樣卷。</p>
+  <div class="row" style="margin:16px 0"><button class="btn primary" onclick="editArticle('')">＋ 新增文章</button></div>
+  <div class="card tablebox"><table><thead><tr><th>標題</th><th>來源</th><th class="num">字數</th><th>學生看得到</th><th></th></tr></thead><tbody>
+  ${list.map(a => { const builtIn = /^a\d+$/.test(a.id); return `<tr><td><b>${esc(a.title)}</b>${a.edited ? ' <span class="chip amber">已修改</span>' : ''}</td>
+    <td class="small">${esc(a.tag)}${a.author ? '・' + esc(a.author) : ''}</td><td class="num">${[...a.text.replace(/\s/g, '')].length}</td>
+    <td><button class="btn sm ${a.visible ? '' : 'danger'}" onclick="toggleArticle('${esc(a.id)}')">${a.visible ? '✓ 看得到' : '隱藏中'}</button></td>
+    <td><div class="row" style="flex-wrap:nowrap;justify-content:flex-end"><button class="btn sm" onclick="editArticle('${esc(a.id)}')">編輯</button>
+    ${builtIn ? (a.edited ? `<button class="btn sm" onclick="delArticle('${esc(a.id)}','還原成原本的內容？')">還原</button>` : '') : `<button class="btn sm danger" onclick="delArticle('${esc(a.id)}','刪除這篇文章？')">刪除</button>`}</div></td></tr>`; }).join('')}
+  </tbody></table></div>`;
+}
+function editArticle(id) {
+  const a = id ? mergeArticles(S.t.articles).find(x => x.id === id) : { id: '', title: '', text: '', visible: true };
+  showModal(`<h2>${id ? '編輯文章' : '新增文章'}</h2>
+    <div class="field"><label>標題</label><input class="input" id="arTitle" maxlength="40" value="${esc(a.title)}"></div>
+    <div class="field"><label>內容（換行＝分段）</label><textarea class="input kai" id="arText" style="min-height:320px;font-size:20px">${esc(a.text)}</textarea></div>
+    <div class="row"><button class="btn primary" onclick="saveArticle('${esc(id)}',${a.visible !== false})">儲存</button><span class="muted small">存好後，學生重新登入就會看到</span></div>`);
+}
+async function saveArticle(id, visible) {
+  const title = document.getElementById('arTitle').value.trim(), text = document.getElementById('arText').value.trim();
+  if (!title || [...text].length < 4) { toast('請填標題和內容'); return; }
+  try { await api('t_saveArticle', { token: S.teacher.token, article: { id, title, text, visible } }); closeModal(); await loadTeacher(); toast('已儲存'); } catch (e) { toast(e.message); }
+}
+async function toggleArticle(id) {
+  const a = mergeArticles(S.t.articles).find(x => x.id === id);
+  try { await api('t_saveArticle', { token: S.teacher.token, article: { id, title: a.title, text: a.text, visible: !a.visible } }); await loadTeacher(); } catch (e) { toast(e.message); }
+}
+async function delArticle(id, ask) {
+  try { if (!confirm(ask)) return; } catch (e) {}
+  try { await api('t_deleteArticle', { token: S.teacher.token, id }); await loadTeacher(); toast('完成'); } catch (e) { toast(e.message); }
+}
+
+/* ===================== 老師 ===================== */
+function teacherLoginModal() {
+  if (S.teacher) { loadTeacher(); return; }
+  showModal(`<h3>${ICON.lock} 老師登入</h3>
+    <div class="field"><input class="input" id="tPwd" type="password" placeholder="密碼" autocomplete="off"></div>
+    <div class="err" id="tErr"></div>
+    <button class="btn primary" style="width:100%;padding:14px" onclick="doTeacherLogin()">進入後台</button>`);
+  const i = document.getElementById('tPwd'); i.focus(); i.addEventListener('keydown', e => { if (e.key === 'Enter') doTeacherLogin(); });
+}
+async function doTeacherLogin() {
+  const pwd = document.getElementById('tPwd').value;
+  try { const r = await api('teacherLogin', { pwd }); S.teacher = { token: r.token }; SS.set('zy_teacher', S.teacher); closeModal(); loadTeacher(); }
+  catch (e) { document.getElementById('tErr').textContent = e.message; }
+}
+function teacherLogout() { S.teacher = null; S.t = null; SS.del('zy_teacher'); renderHome(); }
+async function loadTeacher() {
+  P = null;
+  if (!S.t) app.innerHTML = '<div class="wrap">讀取資料中…</div>';
+  try {
+    const r = await api('t_data', { token: S.teacher.token });
+    S.t = { students: r.students, records: r.records, settings: r.settings, articles: r.articles || [], at: new Date() };
+    renderTeacher();
+  } catch (e) {
+    if (e.code === 'auth') { S.teacher = null; SS.del('zy_teacher'); renderHome(); teacherLoginModal(); return; }
+    app.innerHTML = `<div class="wrap"><p class="err">讀取失敗：${esc(e.message)}</p><button class="btn" onclick="loadTeacher()">重試</button></div>`;
+  }
+}
+function setTab(t) { S.tTab = t; renderTeacher(); }
+function setClass(c) { S.tClass = c; renderTeacher(); }
+const pad = n => String(n).padStart(2, '0');
+function fmtTime(iso) { if (!iso) return '—'; const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+const daysAgo = iso => iso ? (Date.now() - new Date(iso).getTime()) / 86400000 : Infinity;
+
+function renderTeacher() {
+  const t = S.t;
+  const classes = [...new Set(t.students.map(s => s.cls))].sort();
+  if (S.tClass && !classes.includes(S.tClass)) S.tClass = '';
+  const tabs = [['data', '學習數據'], ['students', '學生帳號'], ['articles', '文章'], ['settings', '設定']];
+  let body = '';
+  if (S.tTab === 'data') body = teacherData(classes);
+  else if (S.tTab === 'students') body = teacherStudents(classes);
+  else if (S.tTab === 'articles') body = teacherArticles();
+  else body = teacherSettings();
+  app.innerHTML = `${demoBanner()}<div class="topbar"><span class="title">老師後台</span>
+    ${tabs.map(([k, n]) => `<button class="btn ghost tab ${S.tTab === k ? 'active' : ''}" onclick="setTab('${k}')">${n}</button>`).join('')}
+    <span class="spacer"></span><span class="muted small">更新於 ${pad(t.at.getHours())}:${pad(t.at.getMinutes())}</span>
+    <button class="btn" onclick="loadTeacher()">${ICON.refresh} 更新資料</button>
+    <button class="btn ghost" onclick="renderHome()">首頁</button>
+    <button class="btn ghost" onclick="teacherLogout()">${ICON.out} 登出</button></div>
+  <div class="wrap" style="max-width:1320px">${body}</div>`;
+}
+function classSelect(classes) {
+  return `<select class="input" style="width:auto" onchange="setClass(this.value)"><option value="">全部班級</option>${classes.map(c => `<option ${c === S.tClass ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
+}
+function studentSummary(s) {
+  const recs = S.t.records.filter(r => r.id === s.id);
+  const pr = s.progress || {};
+  const passed = LEVELS.filter(l => ((pr[l.id] || {}).stars || 0) >= 2).length;
+  const curLevel = LEVELS.find(l => ((pr[l.id] || {}).stars || 0) < 2);
+  const last5 = recs.slice(-5);
+  const keyRecs = recs.filter(r => LEVEL_BY_ID[r.level] && isKeyLevel(LEVEL_BY_ID[r.level])).slice(-5);
+  const avg = arr => arr.length ? Math.round(arr.reduce((a, b) => a + Number(b), 0) / arr.length) : null;
+  const weak = Object.entries(pr._weak || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0] === 'ˉ' ? '一聲' : x[0]);
+  const last = recs.length ? recs[recs.length - 1].time : (s.last || '');
+  let status = ['練習中', ''];
+  if (!recs.length) status = ['未開始', 'amber']; else if (daysAgo(last) > 7) status = ['超過 7 天沒練', 'red'];
+  const artRecs = recs.filter(r => isArticleLevel(r.level)).slice(-5);
+  return { recs, passed, curLevel, acc: avg(last5.map(r => r.acc)), kpm: avg(keyRecs.map(r => r.kpm)), tspd: avg(artRecs.map(r => r.kpm)), weak, last, status };
+}
+function teacherData(classes) {
+  const t = S.t;
+  const studs = t.students.filter(s => !S.tClass || s.cls === S.tClass).sort((a, b) => a.id.localeCompare(b.id));
+  const sums = studs.map(s => ({ s, m: studentSummary(s) }));
+  const week = sums.filter(x => daysAgo(x.m.last) <= 7).length;
+  const accs = sums.map(x => x.m.acc).filter(v => v != null), kpms = sums.map(x => x.m.kpm).filter(v => v != null);
+  const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : '—';
+  return `<div class="row" style="justify-content:space-between"><h1>學習數據</h1>
+    <div class="row">${classSelect(classes)}<button class="btn" onclick="downloadRecords()">${ICON.down} 下載練習紀錄</button><button class="btn" onclick="downloadSummary()">${ICON.down} 下載成績總表</button></div></div>
+  <div class="stat-cards">
+    <div class="card"><span class="muted">學生</span><b>${studs.length}</b></div>
+    <div class="card"><span class="muted">7 天內有練習</span><b>${week}<small> / ${studs.length}</small></b></div>
+    <div class="card"><span class="muted">平均正確率（近 5 次）</span><b>${avg(accs)}${accs.length ? '<small>%</small>' : ''}</b></div>
+    <div class="card"><span class="muted">平均速度（鍵/分）</span><b>${avg(kpms)}</b></div>
+  </div>
+  <div class="card tablebox"><table><thead><tr><th>座號</th><th>姓名</th><th>過關進度</th><th>正在練</th><th class="num">練習次數</th><th class="num">正確率</th><th class="num">按鍵速度</th><th class="num">打字速度</th><th>常錯</th><th>最後練習</th><th>狀態</th><th></th></tr></thead><tbody>
+  ${sums.map(({ s, m }) => `<tr>
+    <td>${esc(s.cls)}-${esc(s.seat)}</td><td><b>${esc(s.name)}</b>${s.active ? '' : ' <span class="chip gray">停用</span>'}</td>
+    <td><div class="row" style="flex-wrap:nowrap"><div class="progress" style="width:90px"><i style="width:${m.passed / LEVELS.length * 100}%"></i></div><span class="small">${m.passed}/${LEVELS.length}</span></div></td>
+    <td class="small">${m.curLevel ? esc(m.curLevel.title) : '全部完成'}</td>
+    <td class="num">${m.recs.length}</td><td class="num">${m.acc != null ? m.acc + '%' : '—'}</td><td class="num">${m.kpm ?? '—'}</td><td class="num">${m.tspd != null ? m.tspd + ' 字/分' : '—'}</td>
+    <td>${m.weak.map(w => `<span class="chip red">${esc(w)}</span>`).join(' ') || '—'}</td>
+    <td class="small">${fmtTime(m.last)}</td><td><span class="chip ${m.status[1]}">${m.status[0]}</span></td>
+    <td><button class="btn sm" onclick="studentDetail('${esc(s.id)}')">看紀錄</button></td></tr>`).join('') || '<tr><td colspan="12" class="muted">還沒有學生，到「學生帳號」新增。</td></tr>'}
+  </tbody></table></div>
+  <p class="muted small">正確率 = 近 5 次練習平均；按鍵速度 = 近 5 次分區關卡每分鐘正確按鍵數；打字速度 = 近 5 次文章打字每分鐘打對的字數。</p>`;
+}
+function studentDetail(id) {
+  const s = S.t.students.find(x => x.id === id); const m = studentSummary(s); const pr = s.progress || {};
+  showModal(`<h2>${esc(s.cls)}-${esc(s.seat)} ${esc(s.name)}</h2>
+  <h3 style="margin-top:18px">各關成績</h3><div class="tablebox"><table><thead><tr><th>關卡</th><th>亮燈</th><th>提示</th><th>挑戰</th><th class="num">最佳正確率</th><th class="num">最佳速度</th><th class="num">次數</th></tr></thead><tbody>
+  ${LEVELS.map((l, i) => { const e = pr[l.id] || { stars: 0, plays: 0 }; return `<tr><td>${i + 1}. ${esc(l.title)}</td>${[1, 2, 3].map(k => `<td>${e.stars >= k ? '<span style="color:var(--accent)">✓</span>' : '<span class="muted">—</span>'}</td>`).join('')}<td class="num">${e.plays ? e.bestAcc + '%' : '—'}</td><td class="num">${e.plays && isKeyLevel(l) ? e.bestKpm : '—'}</td><td class="num">${e.plays || 0}</td></tr>`; }).join('')}
+  </tbody></table></div>
+  <h3 style="margin-top:22px">最近 30 次練習</h3><div class="tablebox"><table><thead><tr><th>時間</th><th>關卡</th><th>模式</th><th class="num">正確率</th><th class="num">速度</th><th class="num">按錯</th><th class="num">用時</th><th>錯在</th></tr></thead><tbody>
+  ${m.recs.slice(-30).reverse().map(r => `<tr><td class="small">${fmtTime(r.time)}</td><td>${esc(r.levelName)}</td><td>${isArticleLevel(r.level) ? '文章' : MODE_NAMES[r.mode] || r.mode}</td><td class="num">${r.acc}%</td><td class="num">${isArticleLevel(r.level) ? r.kpm + ' 字/分' : LEVEL_BY_ID[r.level] && isKeyLevel(LEVEL_BY_ID[r.level]) ? r.kpm + ' 鍵/分' : '—'}</td><td class="num">${r.errors}</td><td class="num">${fmtSecs(r.secs)}</td><td class="small">${esc(String(r.weak || '').replace(/ˉ/g, '一聲'))}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">還沒有練習紀錄</td></tr>'}
+  </tbody></table></div>`);
+}
+function downloadCSV(name, rows) {
+  const csv = '﻿' + rows.map(r => r.map(c => { c = String(c ?? ''); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function downloadRecords() {
+  const recs = S.t.records.filter(r => !S.tClass || r.cls === S.tClass);
+  downloadCSV(`練習紀錄${S.tClass ? '_' + S.tClass : ''}.csv`, [['時間', '班級', '座號', '姓名', '關卡／文章', '模式', '題數', '按錯', '秒數', '每分鐘鍵數', '正確率', '常錯'],
+    ...recs.map(r => [fmtTime(r.time), r.cls, r.seat, r.name, r.levelName, isArticleLevel(r.level) ? '文章' : MODE_NAMES[r.mode], r.n, r.errors, r.secs, r.kpm, r.acc, String(r.weak || '').replace(/ˉ/g, '一聲')])]);
+}
+function downloadSummary() {
+  const studs = S.t.students.filter(s => !S.tClass || s.cls === S.tClass).sort((a, b) => a.id.localeCompare(b.id));
+  downloadCSV(`成績總表${S.tClass ? '_' + S.tClass : ''}.csv`, [['班級', '座號', '姓名', '過關數', '正在練', '練習次數', '近5次正確率', '近5次按鍵速度', '近5次打字速度(字/分)', '常錯', '最後練習', ...LEVELS.map(l => l.title)],
+    ...studs.map(s => { const m = studentSummary(s); const pr = s.progress || {}; return [s.cls, s.seat, s.name, m.passed, m.curLevel ? m.curLevel.title : '完成', m.recs.length, m.acc ?? '', m.kpm ?? '', m.tspd ?? '', m.weak.join(' '), fmtTime(m.last), ...LEVELS.map(l => ['', '亮燈', '提示', '挑戰'][(pr[l.id] || {}).stars || 0] || '')]; })]);
+}
+
+function teacherStudents(classes) {
+  const studs = S.t.students.filter(s => !S.tClass || s.cls === S.tClass).sort((a, b) => a.id.localeCompare(b.id));
+  return `<h1>學生帳號</h1>
+  <div class="card" style="margin:18px 0">
+    <h3>新增學生</h3>
+    <p class="muted small">從 Excel 複製「班級、座號、姓名」三欄貼上，一行一位（也可以用空白或逗號隔開）。帳號 = 班級＋座號，例如 701 班 5 號是 70105。密碼會自動產生 4 位數字。</p>
+    <textarea class="input" id="addList" placeholder="701	01	王小明\n701	02	林小美"></textarea>
+    <div class="row" style="margin-top:12px"><button class="btn primary" onclick="addStudents()">新增</button><span id="addMsg" class="muted small"></span></div>
+  </div>
+  <div class="row" style="justify-content:space-between;margin:24px 0 12px">${classSelect(classes)}
+    <button class="btn" onclick="printCards()">列印登入小卡${S.tClass ? `（${esc(S.tClass)}）` : ''}</button></div>
+  <div class="card" style="margin-bottom:16px">
+    <h3>開放哪些單元</h3>
+    <p class="muted small">沒勾的單元，學生就看不到。不需要練注音的學生，可以只勾「勵志短句」和「文章打字」。下面可以一次套用到${S.tClass ? ` ${esc(S.tClass)} 班` : '所有'}學生，也可以在表格裡一個一個調。</p>
+    <div class="row">${SECTIONS.map(([k, n]) => `<label class="secbox on"><input type="checkbox" class="bulkSec" value="${k}" checked onchange="this.parentNode.classList.toggle('on',this.checked)"> ${n}</label>`).join('')}
+      <button class="btn" onclick="bulkSections()">套用到${S.tClass ? ` ${esc(S.tClass)} 班` : '全部學生'}（${studs.length} 人）</button></div>
+  </div>
+  <div class="card tablebox"><table><thead><tr><th>帳號</th><th>姓名</th><th>密碼</th><th>開放單元</th><th>狀態</th><th></th></tr></thead><tbody>
+  ${studs.map(s => `<tr><td>${esc(s.id)}</td><td><b>${esc(s.name)}</b></td><td style="letter-spacing:3px;font-weight:700">${esc(s.pwd)}</td>
+    <td><div class="row" style="flex-wrap:nowrap;gap:6px">${SECTIONS.map(([k, n]) => `<label class="secbox ${stuSecs(s).includes(k) ? 'on' : ''}"><input type="checkbox" ${stuSecs(s).includes(k) ? 'checked' : ''} onchange="setSec('${esc(s.id)}','${k}',this.checked)"> ${n}</label>`).join('')}</div></td>
+    <td>${s.active ? '<span class="chip">使用中</span>' : '<span class="chip gray">停用</span>'}</td>
+    <td><div class="row" style="flex-wrap:nowrap;justify-content:flex-end">
+      <button class="btn sm" onclick="updStudent('${esc(s.id)}',{resetPwd:true},'重設 ${esc(s.name)} 的密碼？')">重設密碼</button>
+      <button class="btn sm" onclick="updStudent('${esc(s.id)}',{active:${!s.active}})">${s.active ? '停用' : '啟用'}</button>
+      <button class="btn sm" onclick="updStudent('${esc(s.id)}',{clearProgress:true},'清除 ${esc(s.name)} 的過關進度？（練習紀錄會保留）')">清除進度</button>
+      <button class="btn sm danger" onclick="delStudent('${esc(s.id)}')">刪除</button></div></td></tr>`).join('') || '<tr><td colspan="6" class="muted">還沒有學生</td></tr>'}
+  </tbody></table></div>
+  <p class="muted small">密碼只有能開啟這份 Google 試算表的人（老師）看得到。學生停用後不會出現在登入名單。</p>`;
+}
+async function setSec(id, k, on) {
+  const s = S.t.students.find(x => x.id === id);
+  let secs = stuSecs(s).filter(x => x !== k); if (on) secs.push(k);
+  secs = ALL_SECS.filter(x => secs.includes(x));
+  if (!secs.length) { toast('至少要開放一個單元'); renderTeacher(); return; }
+  try { await api('t_setSections', { token: S.teacher.token, ids: [id], sections: secs }); s.sections = secs; renderTeacher(); } catch (e) { toast(e.message); renderTeacher(); }
+}
+async function bulkSections() {
+  const secs = [...document.querySelectorAll('.bulkSec:checked')].map(x => x.value);
+  if (!secs.length) { toast('至少要勾一個單元'); return; }
+  const ids = S.t.students.filter(s => !S.tClass || s.cls === S.tClass).map(s => s.id);
+  try { await api('t_setSections', { token: S.teacher.token, ids, sections: secs }); await loadTeacher(); toast(`已套用到 ${ids.length} 位學生`); } catch (e) { toast(e.message); }
+}
+async function addStudents() {
+  const lines = document.getElementById('addList').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const list = [], bad = [];
+  lines.forEach(l => {
+    const p = l.split(/[\t,，\s]+/).filter(Boolean);
+    if (p.length < 3 || !/^\d{1,2}$/.test(p[1])) { bad.push(l); return; }
+    list.push({ cls: p[0], seat: pad(p[1]), name: p.slice(2).join('') });
+  });
+  const msg = document.getElementById('addMsg');
+  if (!list.length) { msg.textContent = '格式不對：每行要有班級、座號、姓名'; return; }
+  msg.textContent = '新增中…';
+  try {
+    const r = await api('t_addStudents', { token: S.teacher.token, list });
+    toast(`新增 ${r.added.length} 位${r.skipped.length ? `，${r.skipped.length} 位帳號已存在略過` : ''}${bad.length ? `，${bad.length} 行格式不對` : ''}`);
+    await loadTeacher();
+  } catch (e) { msg.textContent = e.message; }
+}
+async function updStudent(id, patch, ask) {
+  if (ask && !confirm(ask)) return;
+  try { await api('t_updateStudent', { token: S.teacher.token, id, patch }); await loadTeacher(); toast('已更新'); } catch (e) { toast(e.message); }
+}
+async function delStudent(id) {
+  const s = S.t.students.find(x => x.id === id);
+  if (!confirm(`刪除 ${s.name}？帳號會刪掉，但練習紀錄會留在試算表。`)) return;
+  try { await api('t_deleteStudent', { token: S.teacher.token, id }); await loadTeacher(); toast('已刪除'); } catch (e) { toast(e.message); }
+}
+function printCards() {
+  const studs = S.t.students.filter(s => s.active && (!S.tClass || s.cls === S.tClass)).sort((a, b) => a.id.localeCompare(b.id));
+  const url = location.href.split('#')[0].split('?')[0];
+  document.getElementById('printArea').innerHTML = studs.map(s => `<div class="pc"><div>注音打字練習　${esc(url)}</div><b>${esc(s.cls)} 班 ${esc(s.seat)} 號 ${esc(s.name)}</b><div>密碼：<b>${esc(s.pwd)}</b></div></div>`).join('');
+  window.print();
+}
+
+function teacherSettings() {
+  const st = S.t.settings;
+  return `<h1>設定</h1>
+  <div class="card" style="margin-top:18px;max-width:640px">
+    <div class="field"><label>過關正確率（%）</label><input class="input" id="setAcc" type="number" min="50" max="100" value="${st.passAcc}"></div>
+    <div class="field"><label style="display:flex;gap:10px;align-items:center;color:var(--text)"><input type="checkbox" id="setUnlock" ${st.unlockAll ? 'checked' : ''} style="width:22px;height:22px"> 全部關卡直接開放（不用照順序過關）</label></div>
+    <div class="field"><label>修改老師密碼（不改就留空）</label><input class="input" id="setPwd" type="text" autocomplete="off" placeholder="新密碼"></div>
+    <button class="btn primary" onclick="saveSettings()">儲存</button>
+  </div>
+  <div class="card" style="margin-top:18px;max-width:640px">
+    <h3>連線狀態</h3>
+    <p class="muted">${DEMO ? '試玩模式：資料存在這台電腦的瀏覽器。照說明部署 Apps Script，並把網址貼到 index.html 的 API_URL 後，就會存到 Google 試算表。' : '已連到 Google 試算表。'}</p>
+    ${DEMO ? '<button class="btn danger" onclick="resetDemo()">清除試玩資料</button>' : ''}
+  </div>`;
+}
+async function saveSettings() {
+  const settings = { passAcc: Number(document.getElementById('setAcc').value), unlockAll: document.getElementById('setUnlock').checked };
+  if (!(settings.passAcc >= 50 && settings.passAcc <= 100)) { toast('過關正確率要在 50～100 之間'); return; }
+  const pwd = document.getElementById('setPwd').value.trim();
+  if (pwd) { if (pwd.length < 4) { toast('老師密碼至少 4 個字'); return; } settings.teacherPassword = pwd; }
+  try { await api('t_settings', { token: S.teacher.token, settings }); await loadTeacher(); toast('已儲存'); } catch (e) { toast(e.message); }
+}
+function resetDemo() { if (!confirm('清除所有試玩資料？')) return; localStorage.removeItem('zy_demo_db'); localStorage.removeItem('zy_pending'); SS.del('zy_stu'); SS.del('zy_teacher'); location.reload(); }
+
+/* ===================== 啟動 ===================== */
+if (S.teacher) loadTeacher();
+else if (S.stu) { renderLevels(); flushPending().then(() => { if (!P) renderLevels(); }); }
+else renderHome();
+</script>
+</body>
+</html>
